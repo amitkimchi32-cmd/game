@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Lamps of Low Water</title>
+<meta name="claude:search" content="A single-player fantasy role-playing game played in the browser. You explore a dusk-lit coast, combine runes to weave spells in turn-based battles, level up and gather two companions across chapter one. Illustrated top-down maps in teal, plum and coral lantern light. Also known as a JRPG, magic RPG or party adventure game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f7ecd6;--deep:#0d2d38;--teal:#1c5560;--coral:#ff8262;--mist:#a9d3cd}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--deep);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font-family:Almendra,Georgia,serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:var(--ink);min-height:44px;border-radius:9px;border:2px solid #4a8b8f;background:var(--teal);padding:6px 14px}
+button{cursor:pointer;text-align:left}
+button:hover:not(:disabled){background:#28707a}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--coral);border-color:#ffb199;color:#30120c;font-weight:700}
+button.go:hover:not(:disabled){background:#ff9c82}
+small{font-size:14px;color:var(--mist)}
+[hidden]{display:none!important}
+#title{position:fixed;left:clamp(20px,6vw,90px);top:50%;transform:translateY(-50%);width:min(430px,calc(100vw - 40px))}
+#title h1{font-size:clamp(42px,6vw,68px);text-shadow:0 3px 18px #0d2d38}
+#title p{margin:14px 0 20px;text-shadow:0 1px 8px #0d2d38}
+#title form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+#title label{flex:1 1 180px}#title input{width:100%;display:block;margin-top:4px}
+#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:space-between;align-items:start;gap:12px;pointer-events:none}
+#hud>*{pointer-events:auto}
+#quest{background:#0d2d38e0;border-radius:10px;padding:8px 14px;max-width:400px}
+#quest b{display:block;font-family:Almendra,Georgia,serif;font-size:21px;line-height:1.1}
+#tools{display:flex;gap:8px}
+#hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0d2d38e0;padding:6px 16px;border-radius:20px;text-align:center;max-width:calc(100vw - 32px)}
+#talk,#fight{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(860px,calc(100vw - 28px));background:#0d2d38f2;border:2px solid #4a8b8f;border-radius:14px;padding:16px 20px}
+#talk{cursor:pointer;min-height:128px}
+#talk b{font-family:Almendra,Georgia,serif;font-size:22px;color:var(--coral)}#talk p{margin:4px 0 8px;font-size:19px;max-width:68ch}
+#fight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px}
+#log{min-height:26px;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.mem{margin-bottom:9px}.mem.on b{color:var(--coral)}
+.mem div{display:flex;justify-content:space-between}
+.bar{height:7px;border-radius:4px;background:#06191f;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:var(--coral)}.bar.mp i{background:#7cc9e8}
+#panel{position:fixed;inset:0;background:#071d25cc;display:grid;place-items:center;padding:16px}
+#panel>div{background:var(--deep);border:2px solid #4a8b8f;border-radius:16px;padding:22px 26px;width:min(860px,100%);max-height:100%;overflow:auto}
+#panel h2{font-size:32px;margin-bottom:12px}#panel h3{margin:18px 0 6px;font-size:19px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px}
+@media(max-width:620px){#fight{grid-template-columns:minmax(0,1fr);gap:6px}}
+</style></head><body>
+<canvas id="cv" aria-label="Game view"></canvas>
+<section id="title"><h1>The Lamps of Low Water</h1>
+<p>Nine lamps keep the sea asleep. One has gone dark, and you are the only lampwright young enough to walk there.</p>
+<form id="start"><label>Your name<input id="hero" maxlength="14" value="Sorrel" autocomplete="off"></label><button class="go">New game</button><button type="button" id="cont" hidden>Continue</button></form>
+<p><small>Best on a computer, with a keyboard.</small></p></section>
+<div id="hud" hidden><div id="quest"></div><div id="tools"><button id="bmenu">Menu (M)</button><button id="bsnd">Sound on</button></div></div>
+<div id="hint" hidden></div>
+<div id="talk" hidden></div>
+<div id="fight" hidden><div id="team"></div><div><div id="log" aria-live="polite"></div><div class="opts" id="opts"></div></div></div>
+<div id="panel" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),KEY='low-water-save-1';
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=(a,b)=>a+Math.random()*(b-a);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- game data: edit these to extend the story ---------- */
+const RUNES={E:{n:'Ember',c:'#ff8a4c'},T:{n:'Tide',c:'#6cc7ee'},G:{n:'Gale',c:'#c9f0dc'},S:{n:'Stone',c:'#d8b98a'}};
+// keys are rune letters in alphabetical order. m = damage multiplier
+const SPELLS={
+E:{n:'Spark',mp:3,m:1.2,d:'Burns one foe'},T:{n:'Mend',mp:4,heal:1.9,one:1,d:'Heals one ally'},
+G:{n:'Gust',mp:3,m:.7,all:1,d:'Buffets every foe'},S:{n:'Ward',mp:4,shield:1,d:'Shields the party'},
+EE:{n:'Bonfire',mp:7,m:1.1,all:1,burn:1,d:'Burns every foe for a while'},TT:{n:'Wellspring',mp:8,heal:1.6,d:'Heals the party'},
+GG:{n:'Skysplit',mp:8,m:2.3,d:'Lightning on one foe'},SS:{n:'Seawall',mp:8,shield:2.2,d:'A heavy party shield'},
+ET:{n:'Steam veil',mp:6,m:.6,all:1,blind:1,d:'Scalds foes and spoils their aim'},EG:{n:'Cinderwind',mp:8,m:1.4,all:1,d:'A storm of embers'},
+ES:{n:'Kiln spear',mp:7,m:2.1,burn:1,d:'Molten stone through one foe'},GT:{n:'Rime lash',mp:7,m:1.5,stun:1,d:'Freezes one foe for a turn'},
+ST:{n:'Mire',mp:6,m:.7,all:1,weak:1,d:'Drags at foes and weakens them'},GS:{n:'Shardfall',mp:8,m:1.35,all:1,d:'Rains stone on every foe'},
+EGT:{n:'Stormglass',mp:14,m:2.2,all:1,blind:1,d:'Grand weave: blinding storm'},EGS:{n:'Falling star',mp:16,m:3.9,burn:1,d:'Grand weave: ruin for one foe'},
+EST:{n:'Hearthstone',mp:14,heal:2.2,shield:1.5,d:'Grand weave: heal and shield all'},GST:{n:'Glacier',mp:15,m:1.8,all:1,stun:1,d:'Grand weave: freezes every foe'}};
+const FOES={
+mire:{n:'Mirelight',hp:24,atk:7,weak:'G',res:'T',xp:12},reed:{n:'Reedback',hp:36,atk:8,weak:'E',res:'S',xp:17},
+moth:{n:'Gloam moth',hp:22,atk:7,weak:'E',res:'G',xp:13},hound:{n:'Cairn hound',hp:46,atk:12,weak:'T',res:'E',xp:26},
+boss:{n:'The Snuffer',hp:330,atk:16,weak:'G',res:'T',xp:150,boss:1}};
+const CAST={
+hero:{look:{coat:'#e8674b',trim:'#ffd9a0',hair:'#3a2230',skin:'#c98f6b',staff:1},hp:36,mp:22,pow:9},
+bram:{n:'Bramwen',look:{coat:'#8a6f3c',trim:'#f0dca4',hair:'#d8d3c4',skin:'#8d5b41',hat:1,wide:1},hp:50,mp:10,pow:8,
+ skills:[{n:'Hive guard',mp:4,shield:1.3,d:'Bees shield the party'},{n:'Swarm',mp:5,m:1,all:1,d:'Stings every foe'}]},
+isk:{n:'Isk',look:{coat:'#4d6fa8',trim:'#e9eef2',skin:'#dfe7ea',heron:1},hp:38,mp:14,pow:11,
+ skills:[{n:'Pin shot',mp:5,m:1.3,stun:1,d:'Damages and stops one foe'},{n:'Long arrow',mp:6,m:2,d:'One heavy shot'}]}};
+const ITEMS={balm:{n:'Honey balm',d:'Heals 40'},tonic:{n:'Salt tonic',d:'Restores 20 focus'}};
+
+function mk(w,h,f,rs){const g=Array.from({length:h},()=>Array(w).fill(f));for(const[x,y,a,b,t]of rs)for(let j=y;j<y+b;j++)for(let i=x;i<x+a;i++)g[j][i]=t;return g}
+const MAPS={
+quay:{n:'Tallow Quay',g:mk(26,16,'T',[[1,2,24,10,'.'],[0,11,26,5,'~'],[2,7,24,2,','],[8,9,2,6,'='],[3,3,4,3,'H'],[10,3,4,3,'H'],[17,3,4,3,'H']]),
+ houses:[[3,3,4,3,'#a94f55'],[10,3,4,3,'#c77a3f'],[17,3,4,3,'#5d6fa0']],
+ ents:[{t:'npc',id:'maro',x:12,y:6,look:{coat:'#5b4a78',trim:'#e6c98f',hair:'#eee6da',skin:'#b77f5e'}},{t:'npc',id:'odile',x:9,y:12,look:{coat:'#3f7f86',trim:'#f0e5cc',hair:'#8e3f2b',skin:'#e0ae8b',hat:1}},
+ {t:'npc',id:'pell',x:19,y:9,look:{coat:'#d9a441',trim:'#5b3a2c',hair:'#241a1e',skin:'#80513a'}},{t:'lamp',x:15,y:9}],
+ exits:[{x:25,to:'marsh',tx:1,need:'start'}]},
+marsh:{n:'The Reedmarsh',g:mk(36,20,'~',[[0,8,14,4,'.'],[8,3,8,8,'.'],[17,6,9,9,'.'],[26,9,1,1,'.'],[27,8,9,4,'.'],[4,13,6,4,'.'],[0,9,13,1,','],[18,9,18,1,','],[9,3,3,2,'H'],[24,13,2,2,'T'],[17,6,2,1,'T'],[15,3,1,2,'T']]),
+ houses:[[9,3,3,2,'#c08a3e']],
+ ents:[{t:'npc',id:'bram',x:13,y:5,look:CAST.bram.look,until:'bram'},{t:'lamp',x:3,y:8},{t:'lamp',x:19,y:13},
+ {t:'gap',x:16,y:8},{t:'gap',x:6,y:12},{t:'thorn',x:26,y:9},{t:'chest',x:7,y:15,gift:'loupe'},{t:'chest',x:23,y:6,gift:'balm'},
+ {t:'foe',x:6,y:10,f:['mire']},{t:'foe',x:10,y:8,f:['reed']},{t:'foe',x:19,y:8,f:['reed','mire']},{t:'foe',x:22,y:11,f:['moth','moth']},{t:'foe',x:21,y:7,f:['mire','mire']},{t:'foe',x:29,y:9,f:['reed','reed']},{t:'foe',x:8,y:14,f:['moth','mire']}],
+ exits:[{x:0,to:'quay',tx:24,ty:7},{x:35,to:'cairn',tx:1}]},
+cairn:{n:'The Cairn Steps',g:mk(30,20,'#',[[0,8,10,4,'_'],[7,3,8,8,'_'],[12,3,10,5,'_'],[20,6,3,9,'_'],[14,12,9,4,'_'],[23,13,1,1,'_'],[24,10,5,7,'_']]),houses:[],
+ ents:[{t:'npc',id:'isk',x:18,y:5,look:CAST.isk.look,until:'isk'},{t:'lamp',x:3,y:8},{t:'lamp',x:15,y:14},{t:'gate',x:23,y:13},{t:'chest',x:8,y:4,gift:'tonic'},
+ {t:'foe',x:8,y:9,f:['hound']},{t:'foe',x:13,y:6,f:['hound','moth']},{t:'foe',x:21,y:10,f:['hound','hound']},{t:'foe',x:18,y:13,f:['moth','hound','moth']},{t:'boss',x:27,y:13,until:'won'}],
+ exits:[{x:0,to:'marsh',tx:34}]}};
+for(const m in MAPS)MAPS[m].ents.forEach((e,i)=>{e.k=m+i;e.hx=e.x;e.hy=e.y});
+
+/* ---------- state ---------- */
+let S=null,mode='title',B=null,time=0,snd=true,busy=false,talkNext=null,path=[],goal=null;
+const P={px:0,py:0,fx:0,fy:0,k:1,dx:0,dy:1},keys={};
+const fresh=n=>({name:n,map:'quay',x:9,y:9,lv:1,xp:0,pts:0,party:[mkM('hero')],runes:['E','T'],use:{E:0,T:0,G:0,S:0},known:{E:1,T:1},items:{balm:2,tonic:1},flags:{},dead:{},open:{},lamp:['quay',14,9]});
+function mkM(id){const b=CAST[id];return{id,hp:b.hp,mp:b.mp,mh:b.hp,mm:b.mp,pow:b.pow}}
+const nm=m=>m.id==='hero'?S.name:CAST[m.id].n,rank=r=>1+Math.floor(Math.sqrt(S.use[r]/5)),need=()=>Math.round(26*S.lv**1.35);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+let ac;function beep(f,d=.12,type='triangle',v=.07){if(!snd)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
+const chime=a=>a.forEach((f,i)=>setTimeout(()=>beep(f,.35),i*110));
+
+/* ---------- story ---------- */
+const quest=()=>{const f=S.flags;return !f.start?'Speak with Maro, the old lampwright, outside the middle house.':!f.bram?'Take the east road into the Reedmarsh and find the beekeeper.':!f.isk?(S.map==='cairn'?'Someone is calling from further up the Cairn Steps.':'Cross the marsh. Stone fills gaps, Ember burns thorns.'):!f.won?'Open the wind gate and relight the Ninth Lamp.':'Chapter one complete. Explore freely.'};
+async function say(lines){mode='talk';$('talk').hidden=false;$('hint').hidden=true;for(const[w,t]of lines){$('talk').innerHTML=`<b>${esc(w||'')}</b><p>${esc(t)}</p><small>Space or click to continue</small>`;beep(330,.05);await new Promise(r=>talkNext=r)}talkNext=null;$('talk').hidden=true;mode='walk'}
+async function story(id){const f=S.flags,n=S.name;
+if(id==='maro'){if(!f.start){await say([['Maro','There you are. Look past the pier. Count the lamps for me.'],[n,'Eight. There should be nine.'],['Maro','The Ninth went out at midnight. When a lamp dies, the water under it starts to wake, and things climb out of it.'],['Maro','My knees will not carry me up the Cairn Steps. Yours will. You know two runes, Ember and Tide. Weave them alone, or together.'],[n,'Maro. Behind you. Something is on the pier.']]);
+ if(await battle(['mire'])){f.start=1;await say([['Maro','Neatly done. Every rune you use grows stronger, so use them all.'],['Maro','Take the east road. Ask for Bramwen the beekeeper in the marsh. She walked those steps once and came back.']])}}
+ else await say(f.won?[['Maro','Nine. I counted them twice. Now sit down, and tell me all of it slowly.']]:[['Maro','Rest at a lamp whenever you pass one. It mends you, though it stirs up the marsh as well.']])}
+if(id==='odile')await say(f.won?[['Odile','Calm water, full nets. I owe you a fish. Possibly two.']]:[['Odile','I cast at dawn and the net came up warm. Water is not meant to be warm here.'],['Odile','Those drifting mirelights hate the wind, if you ever learn to call it.']]);
+if(id==='pell')await say([['Pell',f.won?'I saw it light up! I was awake the WHOLE time!':'If a big one takes a deep breath, hide! That is called tactics.']]);
+if(id==='bram'){await say([['Bramwen','Stay back, please. Gloam moths have got at my hives, and I have only one good arm for swinging.'],[n,'I have two, and a fire rune.'],['Bramwen','Then mind the bees, and aim high.']]);
+ if(await battle(['moth','moth'])){f.bram=1;S.party.push(join('bram'));S.runes.push('S');S.known.S=1;save();chime([330,440,550]);await say([['Bramwen','Maro sent you up there alone? That stubborn old candle. No. I am coming too.'],['','Bramwen joined the party. She shields the others and has more health than anyone.'],['Bramwen','Here is the Stone rune. My mother used it for walls. Stand at a gap in the marsh and it will give you a step across.']])}}
+if(id==='isk'){await say([['Isk','You there! Kindly do not wake the rocks.'],[n,'Which rocks?'],['Isk','Those. They are awake. Never mind.']]);
+ if(await battle(['hound','hound'])){f.isk=1;S.party.push(join('isk'));S.runes.push('G');S.known.G=1;save();chime([392,494,587]);await say([['Isk','Isk, mapmaker of the heron-folk. I came to draw the Ninth Lamp and found something sitting on it.'],['Bramwen','Tall? Quiet? Smells of old smoke?'],['Isk','You have met. Then I will not go up there without you, and you cannot go up there without this.'],['','Isk joined the party and taught you the Gale rune. Wind opens the sealed gate ahead.']])}}
+if(id==='boss'){await say([['The Snuffer','Little wick. Do you know how long the sea has been kept from waking?'],[n,'Nine lamps long.'],['The Snuffer','It dreams of drowning. I only want it to rest in the dark, as I do.'],['Bramwen','It takes a breath before the worst of it. Guard when it does.']]);
+ if(await battle(['boss'])){f.won=1;save();await say([['The Snuffer','So bright. I had forgotten that it was warm.'],['','You lift the lamp-glass. Ember for the flame, Tide for the oil, Gale for the draught, Stone to hold it steady. The Ninth Lamp burns.'],['Isk','Odd. From up here I can see the whole line of lamps. There is a tenth, far out. It is not on any map.'],['Bramwen','There is no tenth lamp.'],[n,'Then who is lighting it?']]);
+ panel(`<h2>Chapter one complete</h2><p>The Ninth Lamp is lit, at level ${S.lv}, with ${Object.keys(S.known).length} of ${Object.keys(SPELLS).length} weaves found. The tenth light is waiting for chapter two.</p><button class="go" data-x>Keep exploring</button>`)}}
+hud();save()}
+function join(id){const m=mkM(id);for(let i=1;i<S.lv;i++)grow(m);m.hp=m.mh;m.mp=m.mm;return m}
+function grow(m){m.mh+=7;m.mm+=3;m.pow+=1.6}
+
+/* ---------- walking ---------- */
+const M=()=>MAPS[S.map],gone=e=>(e.until&&S.flags[e.until])||S.dead[e.k]||(S.open[e.k]&&e.t!=='chest');
+const at=(x,y)=>M().ents.find(e=>e.x===x&&e.y===y&&!gone(e));
+const opened=(x,y)=>M().ents.some(e=>e.t==='gap'&&e.hx===x&&e.hy===y&&S.open[e.k]);
+const tile=(x,y)=>M().g[y]?.[x]??'#',free=(x,y)=>opened(x,y)||'.,=_'.includes(tile(x,y));
+function place(x,y){S.x=P.fx=P.px=x;S.y=P.fy=P.py=y;P.k=1;path=[]}
+function go(map,x,y){S.map=map;place(x,y);M().ents.forEach(e=>{e.x=e.hx;e.y=e.hy});if(at(x,y))S.y=P.fy=P.py=y+1;hud();save()}
+function step(dx,dy){P.dx=dx;P.dy=dy;const x=S.x+dx,y=S.y+dy,e=at(x,y);
+ if(e){path=[];if(e.t==='foe')meet(e);return}
+ if(!free(x,y)){path=[];return}
+ P.fx=S.x;P.fy=S.y;S.x=x;S.y=y;P.k=0}
+function arrive(){const q=M().exits.find(q=>q.x===S.x);if(!q)return;
+ if(q.need&&!S.flags[q.need]){place(S.x-1,S.y);say([[S.name,'I should speak with Maro before I leave.']]);return}
+ const y=q.ty??(q.to==='quay'?7:Math.min(11,Math.max(8,S.y)));go(q.to,q.tx,y)}
+async function meet(e){if(busy)return;busy=true;path=[];if(await battle(e.f)){S.dead[e.k]=1;save()}hud();busy=false}
+async function use(){if(busy||mode!=='walk')return;const e=at(S.x+P.dx,S.y+P.dy);if(!e)return;if(e.t==='foe')return meet(e);busy=true;
+ const has=r=>S.runes.includes(r);
+ if(e.t==='npc')await story(e.id);else if(e.t==='boss')await story('boss');
+ else if(e.t==='lamp'){S.party.forEach(m=>{m.hp=m.mh;m.mp=m.mm});S.dead={};S.lamp=[S.map,S.x,S.y];save();chime([523,659,784]);await say([['','You rest in the lamplight. Everyone is healed and your journey is saved. Beasts have returned to the wilds.']])}
+ else if(e.t==='chest'){if(S.open[e.k])await say([['','Empty.']]);else{S.open[e.k]=1;chime([440,660]);if(e.gift==='loupe'){S.party[0].pow+=3;await say([['',"A lampwright's loupe. Your spells grow stronger."]])}else{S.items[e.gift]+=3;await say([['',`Found 3 of ${ITEMS[e.gift].n}.`]])}}}
+ else{const[r,no,yes]={gap:['S','The water is too deep to wade. A Stone rune could make a step here.','You press the Stone rune to the water. A flat rock rises.'],thorn:['E','','Ember catches. The thorns curl away to ash.'],gate:['G','A gate of slate leaves, humming. Only wind could turn it. A Gale rune would do.','You breathe out the Gale rune. The slates spin, and the way opens.']}[e.t];
+  if(has(r)){S.open[e.k]=1;S.use[r]++;chime([294,440]);await say([['',yes]])}else await say([['',no]])}
+ save();hud();busy=false}
+function findPath(tx,ty){const q=[[S.x,S.y]],from={[S.x+','+S.y]:null};while(q.length){const[x,y]=q.shift();if(x===tx&&y===ty){const r=[];let k=x+','+y;while(from[k]){r.unshift(k.split(',').map(Number));k=from[k]}return r}
+ for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(k in from||tile(X,Y)==null)continue;const end=X===tx&&Y===ty;if((free(X,Y)&&!at(X,Y))||(end&&at(X,Y))){from[k]=x+','+y;q.push([X,Y])}}}return[]}
+function hud(){$('quest').innerHTML=`<b>${M().n}</b>${esc(quest())}`}
+
+/* ---------- battle ---------- */
+const O=$('opts'),log=t=>$('log').textContent=t;
+function team(on){$('team').innerHTML=S.party.map(m=>`<div class="mem ${m===on?'on':''}"><div><b>${esc(nm(m))}</b><small>${Math.ceil(m.hp)}/${m.mh}${m.sh>0?' +'+Math.ceil(m.sh):''} · ${Math.floor(m.mp)}/${m.mm}</small></div><div class="bar"><i style="width:${m.hp/m.mh*100}%"></i></div><div class="bar mp"><i style="width:${m.mp/m.mm*100}%"></i></div></div>`).join('')}
+function ask(list){return new Promise(r=>{O.innerHTML=list.map((o,i)=>`<button data-i="${i}" ${o.off?'disabled':''} class="${o.go?'go':''}">${i+1}. ${esc(o.n)}${o.d?`<br><small ${o.go?'style="color:inherit"':''}>${esc(o.d)}</small>`:''}</button>`).join('');O.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;O.onclick=null;O.innerHTML='';beep(500,.05);r(list[b.dataset.i].v)};O.querySelector('button:not(:disabled)')?.focus()})}
+const live=()=>B.foes.filter(f=>f.hp>0),up=()=>S.party.filter(m=>m.hp>0);
+async function pickFoe(){const l=live();if(l.length===1)return l[0];log('Which foe?');return ask([...l.map(f=>({n:f.n,d:`${Math.ceil(f.hp)} health`,v:f})),{n:'Back',v:null}])}
+async function weave(m){let w='';for(;;){const k=[...w].sort().join(''),sp=SPELLS[k],max=S.lv>=5?3:2,ok=sp&&m.mp>=sp.mp;
+ log(!w?`Choose up to ${max} runes to weave.`:`${[...w].map(r=>RUNES[r].n).join(' + ')}: ${!sp?'these runes will not hold together':S.known[k]?`${sp.n}, ${sp.mp} focus. ${sp.d}`:`an untried weave, ${sp.mp} focus`}${sp&&!ok?' (not enough focus)':''}`);
+ const a=await ask([...S.runes.map(r=>({n:RUNES[r].n,d:'Rank '+rank(r),v:r,off:w.length>=max})),{n:'Cast',v:'cast',off:!ok,go:1},{n:w?'Clear':'Back',v:'back'}]);
+ if(a==='back'){if(!w)return null;w=''}else if(a==='cast'){return{sp,k}}else w+=a}}
+function pop(o,t,col){B.pops.push({o,t,col,a:0})}
+function harm(f,dmg,els=''){let x=1,tag='';if([...els].includes(f.weak)){x=1.6;tag=' Weak!'}else if(els&&[...els].every(e=>e===f.res)){x=.5;tag=' Resists'}const d=Math.max(1,Math.round(dmg*x*rnd(.9,1.1)));f.hp=Math.max(0,f.hp-d);f.hit=1;pop(f,d+tag,x>1?'#ffd76a':'#fff');beep(x>1?190:140,.18,'square',.05)}
+async function cast(m,sp,k=''){let mul=m.pow;if(k)mul*=1+.12*([...k].reduce((s,r)=>s+rank(r),0)/k.length-1);let t=null;
+ if(sp.m&&!sp.all){t=await pickFoe();if(!t)return false}
+ if(sp.heal&&sp.one){const u=up();if(u.length>1){log('Heal whom?');t=await ask([...u.map(a=>({n:nm(a),d:`${Math.ceil(a.hp)}/${a.mh}`,v:a})),{n:'Back',v:null}]);if(!t)return false}else t=u[0]}
+ m.mp-=sp.mp;log(`${nm(m)} uses ${sp.n}.`);B.fx={k:k||'S',a:0,all:sp.heal||sp.shield?'ally':'foe'};m.act=1;chime(k?[...k].map(r=>({E:392,T:330,G:587,S:220})[r]):[300]);await wait(420);
+ if(sp.m)for(const f of sp.all?live():[t]){harm(f,mul*sp.m,k);if(sp.burn)f.burn=3;if(sp.blind)f.blind=2;if(sp.weak)f.weakd=3;if(sp.stun&&(!f.boss||Math.random()<.35))f.stun=1}
+ if(sp.heal)for(const a of t?[t]:up()){const h=Math.round(mul*sp.heal);a.hp=Math.min(a.mh,a.hp+h);pop(a,'+'+h,'#a9f0c0')}
+ if(sp.shield)for(const a of up()){a.sh=Math.max(a.sh||0,Math.round(mul*sp.shield));pop(a,'Shield','#d8e9ff')}
+ if(k){for(const r of k){const b=rank(r);S.use[r]++;if(rank(r)>b)B.news.push(`${RUNES[r].n} rose to rank ${rank(r)}.`)}if(!S.known[k]){S.known[k]=1;B.news.push(`New weave found: ${sp.n}.`)}}
+ return true}
+async function turn(m){m.guard=0;m.mp=Math.min(m.mm,m.mp+2);for(;;){team(m);log(`${nm(m)}'s turn.${B.foes.some(f=>f.hp>0&&f.breath)?' The Snuffer is drawing a deep breath!':''}`);const h=m.id==='hero';
+ const a=await ask([...(h?[{n:'Weave',d:'Combine runes',v:'w',go:1}]:CAST[m.id].skills.map(s=>({n:s.n,d:`${s.mp} focus. ${s.d}`,v:s,off:m.mp<s.mp}))),{n:'Strike',d:'Costs nothing',v:'s'},{n:'Guard',d:'Take less, regain 4 focus',v:'g'},{n:'Item',v:'i',off:!(S.items.balm+S.items.tonic)}]);
+ if(a==='w'){const w=await weave(m);if(w&&await cast(m,w.sp,w.k))return}
+ else if(a==='s'){const f=await pickFoe();if(f){m.act=1;log(`${nm(m)} strikes.`);await wait(200);harm(f,m.pow*(h?.65:.95));return}}
+ else if(a==='g'){m.guard=1;m.mp=Math.min(m.mm,m.mp+4);log(`${nm(m)} braces.`);return}
+ else if(a==='i'){const i=await ask([...Object.keys(ITEMS).map(k=>({n:`${ITEMS[k].n} (${S.items[k]})`,d:ITEMS[k].d,v:k,off:!S.items[k]})),{n:'Back',v:null}]);if(i){log('For whom?');const t=await ask([...S.party.map(a=>({n:nm(a),v:a})),{n:'Back',v:null}]);if(t){drink(i,t);pop(t,ITEMS[i].n,'#a9f0c0');return}}}
+ else if(await cast(m,a))return}}
+function drink(i,t){S.items[i]--;if(i==='balm')t.hp=Math.min(t.mh,t.hp+40);else t.mp=Math.min(t.mm,t.mp+20)}
+function hurt(m,d){if(m.guard)d*=.4;d=Math.max(1,Math.round(d*rnd(.85,1.15)));const s=Math.min(m.sh||0,d);m.sh=(m.sh||0)-s;m.hp=Math.max(0,m.hp-(d-s));m.hit=1;pop(m,d-s?'-'+(d-s):'Blocked','#ffb3a1');beep(90,.2,'sawtooth',.05)}
+async function foeTurn(f){if(f.burn>0){f.burn--;harm(f,5+S.lv,'');if(f.hp<=0)return}
+ if(f.stun){f.stun=0;log(`${f.n} cannot move.`);await wait(650);return}
+ let atk=f.atk*(f.weakd-->0?.65:1);const miss=f.blind-->0&&Math.random()<.5;f.act=1;
+ if(f.boss&&f.breath){f.breath=0;log('The Snuffer breathes out the dark!');await wait(400);for(const m of up())hurt(m,atk*1.7);await wait(700);return}
+ if(f.boss&&++f.n3%3===0){f.breath=1;log('The Snuffer draws a deep breath. Guard!');beep(70,.8,'sine',.12);await wait(1100);return}
+ const u=up(),t=u[Math.floor(Math.random()*u.length)];log(`${f.n} attacks ${nm(t)}${miss?', and misses':''}.`);await wait(350);if(!miss)hurt(t,atk);await wait(550)}
+async function battle(ids){mode='battle';for(const k in keys)keys[k]=0;$('hud').hidden=$('hint').hidden=true;$('fight').hidden=false;
+ const sc=1+.07*(S.lv-1);B={foes:ids.map((i,n)=>({...FOES[i],i,hp:FOES[i].hp*(FOES[i].boss?1:sc),mh:FOES[i].hp*(FOES[i].boss?1:sc),atk:FOES[i].atk*(FOES[i].boss?1:sc),n:FOES[i].n+(ids.filter(q=>q===i).length>1?' '+'ABC'[n]:''),burn:0,blind:0,weakd:0,n3:0})),pops:[],news:[],fx:null};
+ S.party.forEach(m=>{m.sh=0;m.guard=0;if(m.hp<=0)m.hp=1});team();log('');O.innerHTML='';await wait(500);
+ while(live().length&&up().length){for(const m of S.party){if(m.hp<=0||!live().length)continue;await turn(m);team();await wait(500)}
+  for(const f of B.foes){if(f.hp<=0||!up().length)continue;await foeTurn(f);team()}}
+ const win=up().length>0;S.party.forEach(m=>{m.sh=0;m.guard=0;if(m.hp<=0&&win)m.hp=Math.ceil(m.mh*.25)});
+ if(win){const x=ids.reduce((s,i)=>s+FOES[i].xp,0);S.xp+=x;const news=[`Victory. ${x} experience.`,...B.news];if(Math.random()<.45){const i=Math.random()<.6?'balm':'tonic';S.items[i]++;news.push(`Found a ${ITEMS[i].n.toLowerCase()}.`)}
+  chime([392,494,587,784]);while(S.xp>=need()){S.xp-=need();S.lv++;S.pts++;S.party.forEach(m=>{grow(m);m.hp=m.mh;m.mp=m.mm});news.push(`Level ${S.lv}! Everyone is stronger and fully healed.`+(S.lv===5?' You can now weave three runes at once.':''))}
+  team();log(news.join(' '));await ask([{n:'Continue',v:1,go:1}]);
+  while(S.pts>0){S.pts--;log(`What did ${S.name} learn from this?`);const a=await ask([{n:'Deeper focus',d:'+6 focus',v:'mm'},{n:'Stronger weaving',d:'+1.5 power',v:'pow'},{n:'Sea legs',d:'+10 health',v:'mh'}]);const h=S.party[0];h[a]+={mm:6,pow:1.5,mh:10}[a];if(a!=='pow')h[a==='mm'?'mp':'hp']=h[a]}}
+ else{log('The light fails. You wake beside the last lamp you rested at.');await ask([{n:'Get up',v:1,go:1}]);S.party.forEach(m=>{m.hp=m.mh;m.mp=m.mm});go(...S.lamp)}
+ $('fight').hidden=true;$('hud').hidden=false;B=null;mode='walk';save();return win}
+
+/* ---------- menu ---------- */
+function panel(h){mode='panel';$('panel').hidden=false;$('panel').innerHTML=`<div role="dialog">${h}</div>`;$('panel').querySelector('button')?.focus()}
+function menu(){const seen=Object.entries(SPELLS);panel(`<h2>${esc(S.name)}'s journey</h2><button class="go" data-x>Back to the road</button>
+<h3>Party, level ${S.lv} <small>${need()-S.xp} experience to the next</small></h3><div class="cols">${S.party.map((m,i)=>`<div><b>${esc(nm(m))}</b><br>${Math.ceil(m.hp)}/${m.mh} health, ${Math.floor(m.mp)}/${m.mm} focus<br>Power ${m.pow.toFixed(1)}<div class="opts" style="margin-top:6px">${Object.keys(ITEMS).map(k=>`<button data-u="${k},${i}" ${S.items[k]?'':'disabled'}>${ITEMS[k].n} (${S.items[k]})</button>`).join('')}</div></div>`).join('')}</div>
+<h3>Runes</h3><div class="cols">${S.runes.map(r=>`<div><b style="color:${RUNES[r].c}">${RUNES[r].n}</b> rank ${rank(r)}<div class="bar"><i style="background:${RUNES[r].c};width:${(S.use[r]-5*(rank(r)-1)**2)/(5*(2*rank(r)-1))*100}%"></i></div></div>`).join('')}</div>
+<h3>Weave book <small>${Object.keys(S.known).length} of ${seen.length} found</small></h3><div class="cols">${seen.map(([k,s])=>S.known[k]?`<div><b>${s.n}</b> <small>${[...k].map(r=>RUNES[r].n).join(' + ')}, ${s.mp} focus</small><br>${s.d}</div>`:`<div><small>Undiscovered, ${k.length} rune${k.length>1?'s':''}</small></div>`).join('')}</div>`)}
+$('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)return shut();const[k,i]=b.dataset.u.split(',');drink(k,S.party[i]);save();menu()};
+function shut(){$('panel').hidden=true;mode='walk'}
+
+/* ---------- input ---------- */
+const DIR={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+addEventListener('keydown',e=>{if(mode==='title')return;const act=['Space','Enter','KeyE'].includes(e.code);
+ if(mode==='talk'){if(act){e.preventDefault();if(!e.repeat)talkNext?.()}return}
+ if(mode==='panel'){if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();shut()}return}
+ if(mode==='battle'){const bs=[...O.querySelectorAll('button')];if(/^Digit[1-9]$/.test(e.code)&&!e.repeat)bs[+e.code[5]-1]?.click();else if(DIR[e.code]){e.preventDefault();const l=bs.filter(b=>!b.disabled),i=l.indexOf(document.activeElement),d=DIR[e.code];l[(i+d[0]+d[1]+l.length)%l.length]?.focus()}else if(act&&e.repeat)e.preventDefault();return}
+ if(DIR[e.code]){e.preventDefault();keys[e.code]=1;path=[];goal=null}else if(act){e.preventDefault();if(!e.repeat)use()}else if(e.code==='KeyM'){e.preventDefault();if(!busy)menu()}});
+addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+$('talk').onclick=()=>talkNext?.();
+$('bmenu').onclick=e=>{e.currentTarget.blur();if(mode==='walk'&&!busy)menu()};
+$('bsnd').onclick=e=>{snd=!snd;e.currentTarget.textContent=snd?'Sound on':'Sound off';e.currentTarget.blur()};
+cv.onclick=e=>{if(mode!=='walk'||busy)return;const x=Math.floor((e.clientX+cam.x)/T),y=Math.floor((e.clientY+cam.y)/T);path=findPath(x,y);goal=at(x,y)?[x,y]:null};
+
+/* ---------- drawing ---------- */
+let W=0,H=0,T=48,cam={x:0,y:0};const dark=document.createElement('canvas'),dc=dark.getContext('2d');
+function size(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);T=Math.round(Math.max(38,Math.min(64,H/12)));dark.width=W/3|0;dark.height=H/3|0}
+const hsh=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5;return n-Math.floor(n)};
+const el=(x,y,a,b,f,r=0)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,r,0,7);c.fill()};
+const poly=(p,f)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+const rr=(x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+const glow=(x,y,r,col)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+function person(x,y,s,L,dx=0,walk=0,back=0){const w=L.wide?1.25:1,b=Math.abs(Math.sin(walk))*s*.05;c.save();c.translate(x,y);el(0,0,s*.34*w,s*.1,'#0006');c.translate(0,-b);c.lineCap='round';
+ c.strokeStyle='#2b2430';c.lineWidth=s*.13;for(const q of[-1,1]){c.beginPath();c.moveTo(q*s*.11,-s*.25);c.lineTo(q*s*.11+Math.sin(walk)*q*s*.08,-s*.04);c.stroke()}
+ if(L.staff){c.strokeStyle='#6b4630';c.lineWidth=s*.06;c.beginPath();c.moveTo(s*.38,-s*.05);c.lineTo(s*.38,-s*1.2);c.lineTo(s*.52,-s*1.25);c.stroke();glow(s*.52,-s*1.08,s*.5,'#ffc97a99');rr(s*.44,-s*1.2,s*.16,s*.22,s*.04,'#ffe3a3')}
+ poly([[-s*.19*w,-s*.72],[s*.19*w,-s*.72],[s*.33*w,-s*.16],[-s*.33*w,-s*.16]],L.coat);poly([[-s*.19*w,-s*.72],[-s*.04,-s*.72],[-s*.1,-s*.16],[-s*.33*w,-s*.16]],'#0003');c.fillStyle=L.trim;c.fillRect(-s*.32*w,-s*.22,s*.64*w,s*.06);
+ if(L.wide){el(-s*.36,-s*.42,s*.2,s*.26,'#6b4a24');el(-s*.36,-s*.42,s*.13,s*.18,'#e6b84f')}
+ if(L.heron){c.strokeStyle=L.skin;c.lineWidth=s*.14;c.beginPath();c.moveTo(0,-s*.7);c.lineTo(dx*s*.05,-s*.95);c.stroke();el(dx*s*.05,-s*1.02,s*.17,s*.15,L.skin);const d=dx<0?-1:1;poly([[d*s*.15,-s*1.08],[d*s*.55,-s*.99],[d*s*.15,-s*.95]],'#f0a93e');poly([[-d*s*.02,-s*1.17],[-d*s*.42,-s*1.12],[-d*s*.1,-s*1.02]],'#26364f');el(d*s*.1,-s*1.05,s*.03,s*.03,'#16202c')}
+ else{el(0,-s*.9,s*.23,s*.24,L.skin);if(back)el(0,-s*.92,s*.25,s*.25,L.hair);else{c.fillStyle=L.hair;c.beginPath();c.arc(0,-s*.94,s*.25,Math.PI*.95,Math.PI*2.05);c.quadraticCurveTo(s*.05,-s*1.02,-s*.24,-s*.9);c.fill();for(const q of[-1,1])el(q*s*.085+dx*s*.05,-s*.87,s*.028,s*.04,'#1b1420')}
+ if(L.hat){el(0,-s*1.02,s*.42,s*.1,L.trim);rr(-s*.2,-s*1.24,s*.4,s*.24,s*.1,L.trim);c.fillStyle='#0003';c.fillRect(-s*.2,-s*1.09,s*.4,s*.05)}}
+ c.restore()}
+function beast(i,x,y,s,t){c.save();c.translate(x,y);el(0,0,s*.4,s*.1,'#0006');const f=Math.sin(t*3)*s*.05;
+ if(i==='mire'){c.translate(0,f-s*.12);glow(0,-s*.45,s*.8,'#8ff0d877');c.strokeStyle='#7fd6c4';c.lineWidth=s*.05;for(let k=-2;k<3;k++){c.beginPath();c.moveTo(k*s*.11,-s*.35);c.quadraticCurveTo(k*s*.15+Math.sin(t*3+k)*s*.1,-s*.15,k*s*.1,0);c.stroke()}c.fillStyle='#4fb6a8';c.beginPath();c.arc(0,-s*.4,s*.34,Math.PI,0);c.quadraticCurveTo(0,-s*.25,-s*.34,-s*.4);c.fill();el(0,-s*.5,s*.13,s*.13,'#f3ffd9')}
+ if(i==='reed'){for(let k=-3;k<4;k++){c.strokeStyle='#7d8b3d';c.lineWidth=s*.05;c.beginPath();c.moveTo(k*s*.09,-s*.4);c.lineTo(k*s*.13+f,-s*(.85-Math.abs(k)*.06));c.stroke();el(k*s*.13+f,-s*(.87-Math.abs(k)*.06),s*.035,s*.09,'#7a4a2c')}for(const k of[-.3,.25])rr(k*s-s*.07,-s*.15,s*.16,s*.16,3,'#5c5a35');c.fillStyle='#46603c';c.beginPath();c.ellipse(0,-s*.15,s*.45,s*.36,0,Math.PI,0);c.fill();el(-s*.46,-s*.2,s*.16,s*.13,'#8d8a50');el(-s*.51,-s*.23,s*.03,s*.03,'#1a1a10')}
+ if(i==='moth'){c.translate(0,f*2-s*.25);const q=.75+Math.sin(t*9)*.25;for(const d of[-1,1]){el(d*s*.27*q,-s*.42,s*.3*q,s*.24,'#8b5a86',d*-.4);el(d*s*.2*q,-s*.17,s*.18*q,s*.17,'#64406e');el(d*s*.3*q,-s*.43,s*.09*q,s*.09,'#ffcf8a')}el(0,-s*.33,s*.09,s*.26,'#2f2138');el(-s*.04,-s*.5,s*.025,s*.025,'#ffd98a');el(s*.04,-s*.5,s*.025,s*.025,'#ffd98a')}
+ if(i==='hound'){for(const k of[-.32,-.14,.16,.32])rr(k*s-s*.05,-s*.28,s*.12,s*.28,4,'#59606e');poly([[-s*.42,-s*.32],[-s*.2,-s*.64],[s*.3,-s*.6],[s*.46,-s*.3],[0,-s*.2]],'#838b99');poly([[-s*.42,-s*.32],[0,-s*.2],[s*.46,-s*.3],[0,-s*.42]],'#666d7b');poly([[-s*.66,-s*.5],[-s*.4,-s*.82],[-s*.18,-s*.62],[-s*.3,-s*.4]],'#959dab');el(-s*.44,-s*.6,s*.04,s*.04,'#7ff0ff');c.strokeStyle='#7ff0ff';c.lineWidth=s*.02;c.beginPath();c.moveTo(-s*.1,-s*.55);c.lineTo(s*.05,-s*.4);c.lineTo(s*.2,-s*.5);c.stroke()}
+ if(i==='boss'){c.translate(0,f);glow(0,-s*.8,s*1.1,'#7b4a9a55');poly([[0,-s*1.55],[s*.24,-s*.95],[s*.5,0],[s*.2,-s*.1],[0,0],[-s*.2,-s*.1],[-s*.5,0],[-s*.24,-s*.95]],'#2d2340');poly([[0,-s*1.55],[-s*.24,-s*.95],[-s*.5,0],[-s*.2,-s*.1]],'#1c1529');el(0,-s*1.05,s*.15,s*.18,'#0b0812');el(-s*.05,-s*1.06,s*.03,s*.045,'#ff8262');el(s*.06,-s*1.06,s*.03,s*.045,'#ff8262');c.strokeStyle='#b89a5a';c.lineWidth=s*.05;c.beginPath();c.moveTo(s*.42,-s*.05);c.lineTo(s*.5,-s*1.45);c.stroke();poly([[s*.5,-s*1.65],[s*.7,-s*1.3],[s*.32,-s*1.3]],'#d9bd78')}
+ c.restore()}
+function lampPost(x,y,s){glow(x,y-s*.95,s*1.6,'#ffbf6e66');rr(x-s*.05,y-s*.8,s*.1,s*.8,2,'#4b3441');rr(x-s*.2,y-s*.08,s*.4,s*.1,3,'#6a4d58');rr(x-s*.15,y-s*1.12,s*.3,s*.34,s*.06,'#ffe0a0');poly([[x-s*.22,y-s*1.1],[x,y-s*1.34],[x+s*.22,y-s*1.1]],'#4b3441')}
+function sky(h,hor){const g=c.createLinearGradient(0,0,0,hor);g.addColorStop(0,'#1d3558');g.addColorStop(.55,'#72506f');g.addColorStop(1,'#f0906e');c.fillStyle=g;c.fillRect(0,0,W,hor);el(W*.72,hor*.4,hor*.13,hor*.13,'#ffe7c2');for(let i=0;i<50;i++)el(hsh(i,1)*W,hsh(i,2)*hor*.6,1.3,1.3,'#ffeed8aa')}
+function sea(y){const g=c.createLinearGradient(0,y,0,H);g.addColorStop(0,'#c9766c');g.addColorStop(.25,'#3b6474');g.addColorStop(1,'#0d2d38');c.fillStyle=g;c.fillRect(0,y,W,H-y);c.strokeStyle='#ffd9b055';c.lineWidth=2;for(let i=0;i<34;i++){const q=hsh(i,7),yy=y+q*q*(H-y)*.9+6,x=W*.72+(hsh(i,8)-.5)*W*(.12+q*.7)+Math.sin(time+i)*8;c.beginPath();c.moveTo(x-18-q*40,yy);c.lineTo(x+18+q*40,yy);c.stroke()}}
+function hills(b,h,f,k){c.fillStyle=f;c.beginPath();c.moveTo(0,b);for(let x=0;x<=W+20;x+=20)c.lineTo(x,b-h*(.55+.3*Math.sin(x/170+k)+.15*Math.sin(x/61+k*3)));c.lineTo(W+20,b);c.fill()}
+function drawTitle(){const y=H*.58;sky(H,y);hills(y,H*.1,'#8d5b70',1);sea(y);const s=H/9,x=W*.8;poly([[x-s*2.4,H],[x-s*1.2,y+s*.3],[x+s*.8,y-s*.1],[W+9,y+s*.5],[W+9,H]],'#2a2b40');poly([[x-s*1.2,y+s*.3],[x+s*.8,y-s*.1],[x+s*.3,H],[x-s*2.4,H]],'#1d2033');poly([[x-s*.5,y+s*.1],[x-s*.32,y-s*3],[x+s*.32,y-s*3],[x+s*.5,y+s*.1]],'#e9d6bd');poly([[x-s*.5,y+s*.1],[x-s*.32,y-s*3],[x-s*.08,y-s*3],[x-s*.1,y+s*.1]],'#b08d8c');glow(x,y-s*3.3,s*3.2,'#ffca7a88');rr(x-s*.42,y-s*3.08,s*.84,s*.12,3,'#4b3441');rr(x-s*.26,y-s*3.6,s*.52,s*.52,5,'#fff0bd');poly([[x-s*.42,y-s*3.6],[x,y-s*4.1],[x+s*.42,y-s*3.6]],'#a94f55');
+ const bx=W*.55,by=H*.84+Math.sin(time*1.2)*5;person(bx,by-s*.05,s*1.15,CAST.hero.look,1);poly([[bx-s*1.3,by-s*.4],[bx+s*1.5,by-s*.45],[bx+s*1,by+s*.35],[bx-s*.9,by+s*.35]],'#5a3432');poly([[bx-s*1.3,by-s*.4],[bx+s*1.5,by-s*.45],[bx+s*1.36,by-s*.23],[bx-s*1.17,by-s*.18]],'#8d5542')}
+function drawTile(t,x,y,X,Y){const h=hsh(X,Y),o=opened(X,Y);
+ if(t==='~'){c.fillStyle='#1f5a69';c.fillRect(x,y,T+1,T+1);c.strokeStyle='#6fb0b055';c.lineWidth=2;const q=Math.sin(time*1.3+X+Y*2)*4;c.beginPath();c.moveTo(x+T*(.15+h*.3)+q,y+T*(.3+h*.4));c.lineTo(x+T*(.45+h*.3)+q,y+T*(.3+h*.4));c.stroke();if(Y&&tile(X,Y-1)!=='~'){c.fillStyle='#5d4a3a';c.fillRect(x,y,T+1,T*.16);c.fillStyle='#bfe3d666';c.fillRect(x,y+T*.16,T+1,3)}if(o){el(x+T/2,y+T*.56,T*.44,T*.36,'#4d5560');el(x+T/2,y+T*.48,T*.42,T*.33,'#8c94a0')}return}
+ if(t==='_'||t==='#'){c.fillStyle=(X+Y)%2?'#6f6677':'#6a6172';c.fillRect(x,y,T+1,T+1);if(h>.6){c.strokeStyle='#544c5e';c.lineWidth=2;c.beginPath();c.moveTo(x+T*h*.5,y+T*.3);c.lineTo(x+T*.7,y+T*h*.8);c.stroke()}return}
+ if(t==='='){c.fillStyle='#8a6248';c.fillRect(x,y,T+1,T+1);c.fillStyle='#5e3f32';for(let i=0;i<3;i++)c.fillRect(x,y+i*T/3,T+1,2);return}
+ if(t===','){c.fillStyle='#b98f69';c.fillRect(x,y,T+1,T+1);el(x+T*h,y+T*.6,T*.07,T*.05,'#9d7656');return}
+ c.fillStyle=(X+Y)%2?'#5a7f56':'#567a54';c.fillRect(x,y,T+1,T+1);c.strokeStyle='#79a067';c.lineWidth=2;if(h>.35)for(const k of[-1,0,1]){c.beginPath();c.moveTo(x+T*h+k*3,y+T*.7);c.lineTo(x+T*h+k*6,y+T*.55);c.stroke()}if(h>.86)el(x+T*.3,y+T*.3,T*.07,T*.07,'#ffb199')}
+function drawWalk(){const m=M(),mw=m.g[0].length*T,mh=m.g.length*T,clampC=(v,a,b)=>b<a?(b-a)/2+0:Math.max(0,Math.min(b-a,v));
+ cam.x=mw<W?(mw-W)/2:clampC((P.px+.5)*T-W/2,W,mw);cam.y=mh<H?(mh-H)/2:clampC((P.py+.5)*T-H/2,H,mh);c.fillStyle=S.map==='cairn'?'#37324a':S.map==='marsh'?'#1f5a69':'#234a43';c.fillRect(0,0,W,H);
+ const x0=Math.max(0,Math.floor(cam.x/T)),x1=Math.min(m.g[0].length-1,Math.floor((cam.x+W)/T)),y0=Math.max(0,Math.floor(cam.y/T)),y1=Math.min(m.g.length-1,Math.floor((cam.y+H)/T)+1);
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)drawTile(m.g[y][x],x*T-cam.x,y*T-cam.y,x,y);
+ const q=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=m.g[y][x],X=x*T-cam.x,Y=y*T-cam.y,h=hsh(x,y);
+  if(t==='T')q.push([y+.9,()=>{el(X+T/2,Y+T*.92,T*.4,T*.13,'#0005');rr(X+T*.42,Y+T*.4,T*.16,T*.52,3,'#573b3a');for(const[a,b,r,f]of[[.5,.2,.5,'#234f49'],[.35,.05,.34,'#2d6254'],[.58,-.05,.36,'#37705a']])el(X+T*a,Y+T*(b-h*.12),T*r,T*r*.86,f)}]);
+  if(t==='#')q.push([y+.5,()=>{const l=T*(.22+h*.3);rr(X,Y-l,T+1,T+l+1,6,'#453f58');rr(X,Y-l,T+1,T*.72,6,h>.5?'#5c5572':'#57506c')}])}
+ for(const[x,y,w,h,f]of m.houses)q.push([y+h-.05,()=>{const X=x*T-cam.x,Y=y*T-cam.y,w1=w*T,h1=h*T;rr(X+T*.15,Y+h1*.4,w1-T*.3,h1*.6,4,'#e3cdb0');c.fillStyle='#0002';c.fillRect(X+T*.15,Y+h1*.4,w1-T*.3,T*.35);poly([[X-T*.1,Y+h1*.48],[X+T*.5,Y-T*.35],[X+w1-T*.5,Y-T*.35],[X+w1+T*.1,Y+h1*.48]],f);c.strokeStyle='#0002';c.lineWidth=3;for(let i=1;i<4;i++){c.beginPath();c.moveTo(X,Y-T*.35+i*(h1*.48+T*.35)/4);c.lineTo(X+w1,Y-T*.35+i*(h1*.48+T*.35)/4);c.stroke()}rr(X+w1/2-T*.25,Y+h1-T*.85,T*.5,T*.85,[T*.2,T*.2,0,0],'#6b4036');for(const k of[.24,.76])rr(X+w1*k-T*.2,Y+h1-T*.8,T*.4,T*.4,4,'#ffd587')}]);
+ for(const e of m.ents){if(gone(e))continue;e.ax??=e.x;e.ay??=e.y;e.ax+=(e.x-e.ax)*.15;e.ay+=(e.y-e.ay)*.15;const X=(e.ax+.5)*T-cam.x,Y=(e.ay+.9)*T-cam.y;q.push([e.ay+.9,()=>{
+  if(e.t==='npc'){person(X,Y,T,e.look,Math.sign(S.x-e.x));if((e.id==='maro'&&!S.flags.start)||e.until){rr(X-4,Y-T*1.75+Math.sin(time*3)*3,8,T*.24,4,'#ff8262');el(X,Y-T*1.4+Math.sin(time*3)*3,4,4,'#ff8262')}}
+  if(e.t==='foe')beast(e.f[0],X,Y,T,time+e.hx);if(e.t==='boss')beast('boss',X,Y,T*1.3,time);if(e.t==='lamp')lampPost(X,Y,T);
+  if(e.t==='gap'){c.strokeStyle='#d8b98a';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.ellipse(X,Y-T*.35,T*.36,T*.26,0,0,7);c.stroke();c.setLineDash([])}
+  if(e.t==='thorn'){c.lineWidth=T*.09;for(let i=0;i<5;i++){c.strokeStyle=i%2?'#6d3148':'#8b4257';c.beginPath();c.moveTo(X-T*.45+i*T*.1,Y+T*.05);c.bezierCurveTo(X-T*.5,Y-T*(.6+i*.1),X+T*.5,Y-T*(.2+i*.12),X+T*(.45-i*.1),Y);c.stroke()}}
+  if(e.t==='gate'){for(let i=-2;i<3;i++)rr(X+i*T*.19-T*.08,Y-T*1.1,T*.16,T*1.15,5,i%2?'#8fb3ad':'#a9cfc6');rr(X-T*.5,Y-T*1.2,T,T*.16,3,'#5f7f80')}
+  if(e.t==='chest'){const o=S.open[e.k];rr(X-T*.34,Y-T*.42,T*.68,T*.42,4,'#8c5434');rr(X-T*.34,Y-T*(o?.72:.6),T*.68,T*.26,6,o?'#5d3728':'#b0703f');rr(X-T*.06,Y-T*.42,T*.12,T*.16,2,'#ffd587')}}])}
+ q.push([P.py+.91,()=>person((P.px+.5)*T-cam.x,(P.py+.9)*T-cam.y,T,CAST.hero.look,P.dx,P.k<1?time*14:0,P.dy<0)]);
+ q.sort((a,b)=>a[0]-b[0]).forEach(z=>z[1]());
+ dc.globalCompositeOperation='source-over';dc.clearRect(0,0,dark.width,dark.height);dc.fillStyle=S.map==='cairn'?'#130f2aa8':'#12203c78';dc.fillRect(0,0,dark.width,dark.height);dc.globalCompositeOperation='destination-out';
+ const hole=(x,y,r)=>{x/=3;y/=3;r/=3;const g=dc.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#000');g.addColorStop(1,'transparent');dc.fillStyle=g;dc.fillRect(x-r,y-r,r*2,r*2)};hole((P.px+.5)*T-cam.x,(P.py+.3)*T-cam.y,T*4.2);m.ents.forEach(e=>{if(e.t==='lamp')hole((e.x+.5)*T-cam.x,e.y*T-cam.y,T*4)});for(const[x,y,w,h]of m.houses)hole((x+w/2)*T-cam.x,(y+h)*T-cam.y,T*2.6);c.drawImage(dark,0,0,W,H);
+ const e=at(S.x+P.dx,S.y+P.dy),t=mode==='walk'&&e?{npc:'E or Space: talk',lamp:'E or Space: rest and save',chest:'E or Space: open',gap:'E or Space: use Stone',thorn:'E or Space: use Ember',gate:'E or Space: use Gale',boss:'E or Space: face it',foe:'Walk into it to fight'}[e.t]:mode==='walk'&&!S.flags.start?'WASD or arrow keys to walk, or click a spot':'';$('hint').hidden=!t;if(t&&$('hint').textContent!==t)$('hint').textContent=t}
+function drawBattle(dt){const hor=H*.36,fh=$('fight').offsetHeight,base=Math.max(H*.45,H-fh-46),s=Math.min(H*.17,W*.12,(base-40)/1.9);sky(H,hor);hills(hor,H*.13,'#7c5070',2);hills(hor+4,H*.07,'#4d3f61',5);const g=c.createLinearGradient(0,hor,0,H);g.addColorStop(0,S.map==='cairn'?'#655b70':'#55765a');g.addColorStop(1,'#1c3a3f');c.fillStyle=g;c.fillRect(0,hor,W,H-hor);
+ const spots=new Map();S.party.forEach((m,i)=>spots.set(m,[W*(.33-i*.11),base-(i%2)*s*.45]));B.foes.forEach((f,i)=>spots.set(f,f.boss?[W*.74,base]:[W*(.62+i*.14),base-(i%2)*s*.45]));
+ [...spots].sort((a,b)=>a[1][1]-b[1][1]).forEach(([o,[x,y]])=>{o.hit=Math.max(0,(o.hit||0)-dt*3);o.act=Math.max(0,(o.act||0)-dt*3);const f=!!o.i,sh=calm?0:Math.sin(o.hit*30)*o.hit*9,ad=Math.sin(o.act*Math.PI)*s*.3*(f?-1:1);if(f&&o.hp<=0){o.fade=(o.fade??1)-dt*2;if(o.fade<=0)return;c.globalAlpha=o.fade}
+  if(f){beast(o.i,x+sh+ad,y,s*(o.boss?1.05:1.15),time);if(o.hp>0){const w=s*.9,by=y-s*(o.boss?1.85:1.2);rr(x-w/2,by,w,8,4,'#06191f');rr(x-w/2,by,Math.max(8,w*o.hp/o.mh),8,4,'#ff8262')}}
+  else{if(o.hp<=0){c.save();c.translate(x,y);c.rotate(-1.4);person(0,0,s,CAST[o.id].look);c.restore()}else{person(x+sh+ad,y,s,CAST[o.id].look,1);if(o.sh>0){c.strokeStyle='#cfe8ffaa';c.lineWidth=3;c.beginPath();c.ellipse(x,y-s*.55,s*.55,s*.75,0,0,7);c.stroke()}}}c.globalAlpha=1});
+ if(B.fx){const z=B.fx;z.a+=dt*1.6;if(z.a>=1)B.fx=null;else{const tx=W*(z.all==='foe'?.74:.24),ty=base-s*.6;[...z.k].forEach((r,j)=>{const col=RUNES[r].c;for(let i=0;i<16;i++){const an=i*.39+j+z.a*4,d=s*(1.5*(1-z.a)+.25)*(1+hsh(i,j));c.globalAlpha=1-z.a*.8;const X=tx+Math.cos(an)*d,Y=ty+Math.sin(an)*d*.6;if(r==='S')poly([[X-7,Y+5],[X,Y-9],[X+8,Y+6]],col);else if(r==='G'){c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.arc(X,Y,11,an,an+2.4);c.stroke()}else el(X,Y,r==='E'?6:5,r==='E'?9:6,col,an)}glow(tx,ty,s*1.4*Math.sin(z.a*Math.PI)+1,col+'77')});c.globalAlpha=1}}
+ c.textAlign='center';c.font='700 24px "Alegreya Sans",sans-serif';B.pops=B.pops.filter(p=>(p.a+=dt*.9)<1);B.pops.forEach(p=>{const[x,y]=spots.get(p.o)||[0,0];c.globalAlpha=Math.min(1,2-p.a*2);c.lineWidth=5;c.strokeStyle='#0d2d38';c.strokeText(p.t,x,y-s*.9-p.a*45);c.fillStyle=p.col;c.fillText(p.t,x,y-s*.9-p.a*45);c.globalAlpha=1})}
+let last=0,roam=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;time+=calm?dt*.2:dt;
+ if(mode==='title')drawTitle();else if(mode==='battle'&&B)drawBattle(dt);else if(S){
+  if(P.k<1){P.k=Math.min(1,P.k+dt/.16);P.px=P.fx+(S.x-P.fx)*P.k;P.py=P.fy+(S.y-P.fy)*P.k;if(P.k===1&&mode==='walk')arrive()}
+  if(mode==='walk'&&!busy&&P.k===1){const k=Object.keys(DIR).find(k=>keys[k]);if(k)step(...DIR[k]);else if(path.length){const[x,y]=path[0];const dx=x-S.x,dy=y-S.y;if(at(x,y)){P.dx=dx;P.dy=dy;path=[];if(goal){goal=null;use()}}else{path.shift();step(dx,dy)}}
+   roam+=dt;if(roam>1.1){roam=0;for(const e of M().ents)if(e.t==='foe'&&!gone(e)&&Math.random()<.5){const[a,b]=[[1,0],[-1,0],[0,1],[0,-1]][Math.random()*4|0],x=e.x+a,y=e.y+b;if(x===S.x&&y===S.y){if(P.k===1&&!busy)meet(e)}else if(Math.abs(x-e.hx)<=1&&Math.abs(y-e.hy)<=1&&free(x,y)&&!at(x,y)){e.x=x;e.y=y}}}}
+  if(mode!=='battle')drawWalk()}
+ requestAnimationFrame(frame)}
+function begin(s){S=s;mode='walk';$('title').hidden=true;$('hud').hidden=false;document.activeElement?.blur();place(S.x,S.y);hud();save()}
+$('start').onsubmit=e=>{e.preventDefault();begin(fresh($('hero').value.trim()||'Sorrel'));say([['','Tallow Quay, an hour before dawn. The bell has been ringing since midnight.']])};
+$('cont').onclick=()=>begin(load());$('cont').hidden=!load();
+addEventListener('resize',size);size();requestAnimationFrame(frame);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:S}));const boot=d=>{if(d?.s&&!S)begin(d.s)};hot?.ready?hot.ready(boot):boot(hot?.data);
+window.lowWater={get S(){return S},get mode(){return mode},get B(){return B},MAPS,findPath,go,story};
+}
+</script></body></html>

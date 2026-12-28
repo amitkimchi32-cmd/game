@@ -1,0 +1,25 @@
+# Turns every action in mage.blend into people/moves.json, which build.py puts in the game.
+# In Blender: open the Scripting tab, pick export_moves.py and press Run. Or: blender -b mage.blend -P export_moves.py
+import bpy,json,os
+from mathutils import Matrix as M,Vector as V
+HERE=os.path.dirname(bpy.data.filepath) if bpy.data.filepath else os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(os.path.dirname(HERE),'people','moves.json')
+arm=bpy.data.objects['Mage rig'];S=bpy.context.scene;C=M(((1,0,0),(0,0,-1),(0,1,0)));CT=C.transposed();was=arm.animation_data.action
+UP=dict(torso='b',head='torso',L0='b',L1='b',N0='L0',N1='L1',F0='N0',F1='N1',A0='torso',A1='torso',E0='A0',E1='A1',H0='E0',H1='E1',STAFF='H1');ORDER=['b','torso','head','L0','L1','N0','N1','F0','F1','A0','A1','E0','E1','H0','H1','STAFF'];out={}
+for a in bpy.data.actions:
+    arm.animation_data.action=a
+    if hasattr(arm.animation_data,'action_suitable_slots') and arm.animation_data.action_suitable_slots:arm.animation_data.action_slot=arm.animation_data.action_suitable_slots[0]
+    mk={m.name:m.frame for m in a.pose_markers};end=int(mk.get('end',a.frame_range[1]));fr=[];sl=[];loop='loop' in mk
+    for f in range(end+1):
+        S.frame_set(f);bpy.context.view_layer.update();D={};row=[]
+        for n in ORDER:
+            p=arm.pose.bones[n];D[n]=p.matrix.to_3x3().normalized()@p.bone.matrix_local.to_3x3().inverted()
+        for n in ORDER:
+            L=D[UP[n]].inverted()@D[n] if n in UP else D[n]
+            if n[0]=='F':L=D[UP[n]].inverted()@D[n]
+            q=(CT@L@C).to_quaternion();row+=[round(x,3) for x in(q.x,q.y,q.z,q.w)]
+        p=arm.pose.bones['b'];t=CT@(p.matrix.translation-D['b']@p.bone.matrix_local.translation);fr.append(row+[round(x,4) for x in t])
+        if 'sail' in mk:                      # the glider's sail, as the hips see it: place, turn, size
+            p=arm.pose.bones['SAIL'];b=arm.pose.bones['b'];m=(b.matrix@b.bone.matrix_local.inverted()).inverted()@p.matrix;o=CT@m.translation;q=(CT@(m.to_3x3().normalized()@p.bone.matrix_local.to_3x3().inverted())@C).to_quaternion()
+            sl.append([round(x,3) for x in(*o,q.x,q.y,q.z,q.w,*m.to_scale())])
+    out[a.name]=dict(**(dict(loop=1) if loop else {}),**(dict(sail=sl) if sl else {}),n=end,hit=sorted(v for k,v in mk.items() if k.startswith('hit')),f=fr)
+arm.animation_data.action=was;json.dump(out,open(OUT,'w'),separators=(',',':'));print('moves saved:',{k:v['n'] for k,v in out.items()},os.path.getsize(OUT),'bytes')

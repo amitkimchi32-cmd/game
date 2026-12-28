@@ -1,0 +1,8 @@
+Gaea 2 is installed on this PC. Please do this with it (use computer use if you need to click in the program).
+1. Put island_guide2.png and island2.terrain in C:\Users\Amit\Downloads\island_guide (replace nothing else there).
+2. Open island2.terrain in Gaea. It has one Import node, three Erosion nodes (light, medium, strong) and 12 Export nodes. If the Import node cannot find its picture, point it at island_guide2.png. No auto-level or normalize. Terrain stays 680 m wide, 130 m high.
+3. Check that the three erosions look clearly different: light should show fine gullies, strong should show deep valleys with the peak still standing. If they are all weak, raise Duration on each. Keep the coastline in the same place.
+4. Build at 1024x1024, 16-bit PNG, into the same folder: height, wear, deposits and flow for light, medium and strong.
+5. If the project file will not open, make the same thing by hand: Import > 3 x Erosion > Export.
+6. Take a close screenshot of the island for each strength, then put all the new files in island2.zip.
+Do not buy anything or change my licence. Ask me if something is unclear.

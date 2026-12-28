@@ -1,0 +1,112 @@
+THE LAMPS OF LOW WATER
+To play: open "dist/Lamps of Low Water.html" in Chrome, Edge or Firefox on a computer. It is one file and works offline.
+
+index.html      the game (built file)
+src.html        the game code, edit this one
+tools/          people.py + cast.py bake the characters, build.py puts them into index.html
+Characters are based on MakeHuman body, eye and rig data, released as CC0 (public domain).
+
+Island and movement update
+Open index.html in a WebGL browser. Three.js r128 is bundled in the game.
+The original web fonts are optional. See tools/three-LICENSE.txt.
+Edit src.html, then rebuild from this folder with Python 3 and Pillow:
+python3 tools/build.py people people/brown_eye.png
+
+M opens the terrain map. Gold paths link the waylamps. The red arrow shows
+the camera direction. The high trail winds up to the
+Ninth Lamp and can be walked. Climbing straight up is still possible.
+WASD moves, either Shift sprints, Space jumps, holding Space glides on
+descent. Ctrl or C rolls on the ground. Steep climbs consume stamina.
+
+The earlier alternate versions are included unchanged for reference.
+
+Magic, destruction and interface update
+Each of the seventeen schools has its own casting moves, spell effects and sounds.
+E spells and Q ultimates break old ruins, trees and rocks. Some ultimates
+also crater or raise the ground. Houses, lamps and villagers are not affected.
+Everything grows back when you rest at a lamp. Tab, M or Esc opens the menu:
+Map, Mage, Spells, Settings and Controls.
+
+Mixing update
+There are 17 elements. Keys 1 to 8 queue them, up to five once every rune lamp
+is lit. F casts the mix ahead (hold it for beams and sprays), G casts it around
+you, T clears it. 51 pairs have their own spell, any other mix works too.
+Fire can't be mixed with ice, nor life with poison or arcane: the second one is refused and what is picked stays. Wet foes freeze and take more
+from lightning, frozen foes shatter, poison catches fire.
+The Spells tab lists it all and changes which elements are on the keys.
+Test mode on the title screen keeps ultimates, E spells and focus ready, always
+allows five elements and lets the map travel anywhere. It uses its own save.
+The hero wears a short jacket and trousers.
+
+Fighting, aiming and Blender update
+- Crosshair: spells go where it points. It turns red on a foe, and a ring on the ground shows where an area spell will land. Settings can turn it off.
+- All 17 elements can be your main magic, each with its own right click, E and Q.
+- Staff: four hits in a row, a lunge while running, and a plunge from the air. Click early and the next hit is remembered.
+- Spells tab: drag keys to swap them, or click one and then the other. Click the same one again to let go.
+- blender/mage.blend holds the mage, the staff and every move: idle, walk, run, 27 casts, the held beam and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
+  1. Open mage.blend. In the Dope Sheet, switch it to Action Editor and pick a move, such as attack1.
+  2. Click the rig, go to Pose Mode, pick a frame, move (G) or turn (R) a control, press I to save that pose on the frame.
+  3. The markers named hit0, hit1 are when the blow lands or the spell leaves, and end is where the move stops. Keep the names of the moves.
+  4. Save. In the Scripting tab open export_moves.py and press Run. It writes people/moves.json.
+     A marker named loop means the move repeats (idle, walk, run, hold).
+  5. Run the build line above to put the new moves in the game.
+- blender/make_file.py makes mage.blend from nothing and REPLACES it. Do not run it if you have changed the file.
+
+Movement and keys update
+- Standing, walking, running and casting are now Blender moves. The game only adds the slope of the ground to the feet.
+- Fixed: the thighs were turned half round in staff attacks.
+- A spell now leaves the staff when the move releases it, not when the key goes down.
+- Keys: E spell, Q ultimate, R talk/open/light, V or middle click lock on.
+- Four element keys (1 to 4). T takes the last element out of the mix, hold T to empty it, hold a number to take that element out.
+- blender/moves_more.py holds the walk, run and casts that make_file.py puts in a new mage.blend.
+
+Glider update
+- The sail opens only with 5 metres of air below you, and needs a second before it can open again.
+- Gliding costs 16.5 stamina a second, 1.5 times sprinting (11).
+- Opening, flying and folding are Blender moves (glide_open, glide, glide_close). The SAIL control moves the sail.
+
+Falling update
+- Falls of 5 metres or more use the falling move, then a crouched landing (Blender moves fall, land, land_hard).
+- Fall damage starts at 10 metres: 3.2 health for each metre past that. Water is safe.
+
+New island update
+- The land is an eroded height map made in Gaea (free Community Edition: non-commercial use only). The folder gaea holds the project, the guide picture and the exported maps.
+- To use another export: put the pictures in gaea/export, run python3 pack.py strong (or medium, light) inside gaea, then the build line above. It writes people/land.json.
+- gaea/textures.py makes people/ground.jpg, the rock, turf and gravel surface.
+- Saves from the old island start at the last lamp that was lit.
+
+Mix update
+- The element picked most leads the mix: its colour, effects, sound and ground marks are stronger and last longer.
+- More of the same element makes the spell bigger, such as a larger boulder.
+
+Aiming update
+- A spell that lands at a distance shows its outline while F is held and is cast when F is let go: a circle for areas, an arc for walls, barriers and mines, a strip for the ground crack. The outline shows at no other time.
+- An ultimate that lands at a distance works the same way with Q.
+- The crosshair is one dot, closer to the character's head. It turns red on a foe.
+
+Mage update
+- The mage's clothes, hair and staff are modelled in Blender. The jacket and trousers are draped by its cloth simulation, and the folds and soft shadows are baked from it. Face, body and skeleton are the ones from before, so all moves still fit.
+- The hand closes round the staff, and the wrist follows it in every move.
+- Scripts are in tools/blender, in this order: people2.py (body, hands, hair), wear1.py (cloth), wear2.py (other pieces), staff.py, bake.py, shade.py, pack.py. They write people/hero.json; then use the build line above.
+
+Climbing and melee update
+- On steep rock the mage lies along the wall, faces it and carries the staff on the back.
+- Staff attacks are one-handed: the other arm swings out to the side, away from the staff.
+- Staff hits go where the mage faces, or where the movement keys point. Only a locked foe, or one almost straight ahead, turns the mage.
+
+Fire update
+- Explosions, flames and smoke are simulated in Blender: tools/blender/sim.py runs the three clips, sheet.py packs them into people/fire.jpg. The feet of the flames on that sheet were rounded off afterwards.
+- The sheet holds light, heat and cover, not colour. The game adds colour, size and strength, so every element and mix keeps its own look.
+
+SOUNDS
+The sounds in sounds/ were recorded with ElevenLabs. tools/sounds.py cuts, levels and compresses them, and
+tools/build.py puts them in the page. Several takes of one sound are named name-1, name-2 and so on.
+Any sound without a recording is made up by the game itself, so a missing file never breaks anything.
+Everything is recorded: footsteps, swimming, staff swings and hits, a cast, hit and blast for all 17 elements,
+breaking wood, falling trees, crumbling rock, gravel, splashes, landing, rolling, the sail, climbing, lamps and
+chests, the background (sea, wind, birds, night, lamp fire) and four pieces of music (roaming, night, fight, boss).
+ElevenLabs' free plan is for non-commercial use and asks for credit: "Sounds made with ElevenLabs".
+
+ELEMENTS YOUR MAGE CAN'T USE
+In the real game a mage can't pick, mix or cast the opposites of their own magic: fire - ice and water,
+water - fire, ice - fire, life - poison and arcane, poison - life, arcane - life. Test mode has no such limit.
