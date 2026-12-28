@@ -121,18 +121,59 @@ def loop(a):
         c.modifiers.new('CYCLES')
         for k in c.keyframe_points:k.handle_left_type=k.handle_right_type='AUTO_CLAMPED'
         c.update()
+# ---- keep the staff out of the body. For a frame, try small shifts and turns of the staff and take the smallest that leaves the body clear and both arms able to reach
+_g=np.array([(x,y,z,a,e) for x in np.arange(-.12,.281,.04) for y in(-.08,0,.08) for z in np.arange(-.08,.241,.04) for a in np.arange(-.75,.751,.25) for e in np.arange(-.75,.751,.25)]);_g=_g[np.argsort(np.abs(_g[:,:3]).sum(1)+.22*np.abs(_g[:,3:]).sum(1))]
+_c=np.abs(_g[:,:3]).sum(1)*1.6+.3*np.abs(_g[:,3:]).sum(1);_u=np.arange(-1.02,1.26,.04)
+def _turn(a,e):
+    # yaw and pitch in the game's axes
+    ca,sa,ce,se=np.cos(a),np.sin(a),np.cos(e),np.sin(e);o=np.zeros_like(a)
+    Y=np.stack([np.stack([ca,o,sa],-1),np.stack([o,o+1,o],-1),np.stack([-sa,o,ca],-1)],-2);X=np.stack([np.stack([o+1,o,o],-1),np.stack([o,ce,-se],-1),np.stack([o,se,ce],-1)],-2);return Y@X
+_R=_turn(_g[:,3],_g[:,4]);_K=np.array(C3)
+def clear_staff(fs,two=lambda f:False,end=None):
+    def fix(f,soft):
+        S.frame_set(f);bpy.context.view_layer.update();p=pb['STAFF'];tm=pb['torso'].matrix@pb['torso'].bone.matrix_local.inverted();ti=np.array(tm.inverted());m=np.array(p.matrix)
+        G=lambda v:v@_K      # Blender to game axes
+        o=G(ti[:3,:3]@m[:3,3]+ti[:3,3]);ax=G(ti[:3,:3]@m[:3,1]/np.linalg.norm(m[:3,1]))
+        L=np.array(J['A1']);H=np.array(J['A0']);k2=np.arange(-.6,-.25,.04);tw=two(f)
+        def cost(g,R_,c0):
+            O=o+g[:,:3];A=R_@ax;P=O[:,None]+A[:,None]*_u[None,:,None];y=P[...,1];w=np.zeros(len(g))
+            for y0,y1,rx_,rz in((.70,1.0,.215,.175),(1.0,1.22,.19,.16),(1.22,1.5,.2,.17),(1.5,1.84,.13,.15)):w=np.maximum(w,np.where((y>=y0)&(y<y1),1-np.hypot(P[...,0]/rx_,P[...,2]/rz),0).max(1))
+            d1=np.linalg.norm(O-L,axis=1);c=c0+25*np.maximum(0,w)+14*np.maximum(0,d1-.55)+6*np.maximum(0,.24-d1)
+            if tw:c=c+14*np.maximum(0,np.linalg.norm(O[:,None]+A[:,None]*k2[None,:,None]-H,axis=2).min(1)-.53)
+            return c
+        c1=cost(np.zeros((1,5)),np.eye(3)[None],np.zeros(1))[0]
+        if c1<.02:return False                       # already clear
+        O=o+_g[:,:3];c=cost(_g,_R,_c);i=int(c.argmin())
+        if c1-c[i]<.02:return False
+        Bk=lambda v:_K@v;tq=np.array(tm);N=np.eye(4);r=_K@_R[i]@_K.T;t3=tq[:3,:3];N[:3,:3]=t3@r@ti[:3,:3]@m[:3,:3];N[:3,3]=t3@Bk(O[i])+tq[:3,3];q0=p.rotation_quaternion.copy();p.matrix=M(N.tolist());bpy.context.view_layer.update()
+        if p.rotation_quaternion.dot(q0)<0:p.rotation_quaternion=-p.rotation_quaternion
+        p.keyframe_insert('location',frame=f);p.keyframe_insert('rotation_quaternion',frame=f);return True
+    fs=sorted(fs);done=set(fs)
+    for f in fs:fix(f,0)
+    for step in(4,2,1):                # then the frames in between, coarse to fine
+        for f in range(fs[0]+step,fs[-1],step):
+            if f not in done and fix(f,1):done.add(f)
+    return sorted(done)
+def second_hand(fs):
+    # the right hand always stays on the lower end of the staff, at least 24 cm from the left one, and never passes it. Along the move it takes the places that suit the arm with the least sliding
+    ks=[-.24-i*.03 for i in range(13)];cost=[]
+    for f in fs:
+        S.frame_set(f);bpy.context.view_layer.update();m=pb['STAFF'].matrix;o,ax=m.translation,m.to_3x3().col[1].normalized();sh=pb['A0'].head
+        cost.append([abs(d-.46)+max(0,d-.56)*8+max(0,.26-d)*4+abs(k+.36)*.15 for k in ks for d in[((o+ax*k)-sh).length]])
+    best=[[(c,None) for c in cost[0]]]
+    for c in cost[1:]:best.append([min((best[-1][j][0]+c[i]+abs(ks[i]-ks[j])*.7,j) for j in range(len(ks))) for i in range(len(ks))])
+    i=min(range(len(ks)),key=lambda i:best[-1][i][0]);path=[]
+    for q in reversed(best):path.append(ks[i]);i=q[i][1] if q[i][1] is not None else i
+    for f,k in zip(fs,reversed(path)):p=pb['HAND.R0'];p.location=rest['HAND.R0'].to_3x3().inverted()@B((0,k+.42,0));p.keyframe_insert('location',frame=f)
 def action(n,hits,end,keys):
     a=bpy.data.actions.new(n);a.use_fake_user=True;arm.animation_data_create();arm.animation_data.action=a
     for p in pb:p.rotation_quaternion=(1,0,0,0);p.location=(0,0,0)
     grip_with(True,0)
     for f,st,bd in keys:staff(f,*st);body(f,**bd)
-    # the second hand slides along the staff to where the arm reaches it comfortably
-    for f,st,bd in keys:
-        S.frame_set(f);bpy.context.view_layer.update();m=pb['STAFF'].matrix;o,ax=m.translation,m.to_3x3().col[1].normalized();sh=pb['A0'].head;best=min((abs(((o+ax*k)-sh).length-.44)+(.0 if ((o+ax*k)-sh).length<.47 else ((o+ax*k)-sh).length)+abs(k+.32)*.12,k) for k in [i*.02 for i in range(-42,-8)]+[i*.02 for i in range(9,36)])
-        side=best[1];p=pb['HAND.R0'];p.location=rest['HAND.R0'].to_3x3().inverted()@B((0,side+.42,0));p.keyframe_insert('location',frame=f)
+    second_hand(clear_staff([k[0] for k in keys],lambda f:True))
     for i,h in enumerate(hits):a.pose_markers.new('hit%d'%i).frame=h
     a.pose_markers.new('end').frame=end;return a
-G0=((.2,1.13,.33),(.02,.85,.5));g=dict(hips=(0,-.05,0),b=(.04,.1,0),t=(.05,.05,0),F0=(0,0,.12),F1=(0,0,-.14))
+G0=((.1,1.2,.36),(.06,.8,.6));g=dict(hips=(0,-.05,0),b=(.04,.1,0),t=(.05,.05,0),F0=(0,0,.12),F1=(0,0,-.14))
 action('attack1',[6],15,[
  (0,G0,g),
  (3,((.36,1.3,.0),(.75,.62,-.5)),dict(hips=(.03,-.05,-.05),b=(0,.5,0),t=(-.04,.5,0),h=(0,-.8,0),F0=(0,0,.1),F1=(0,0,-.2))),
@@ -146,8 +187,8 @@ action('attack2',[6],15,[
  (3,((-.24,1.24,.2),(-.85,.4,-.4)),dict(hips=(-.04,-.08,.0),b=(.02,-.55,0),t=(-.02,-.55,0),h=(0,.9,0),F0=(0,0,.25),F1=(0,.04,-.1))),
  (5,((-.1,1.12,.38),(-.85,.05,.6)),dict(hips=(0,-.12,.08),b=(.1,-.2,0),t=(.08,-.2,0),h=(0,.35,0),F0=(0,0,.15),F1=(0,.06,.2))),
  (6,((.08,1.06,.45),(-.1,-.04,1)),dict(hips=(0,-.15,.14),b=(.14,.1,0),t=(.1,.1,0),h=(0,-.1,0),F0=(0,0,.06),F1=(0,0,.4))),
- (8,((.33,1.05,.3),(1,-.02,.45)),dict(hips=(.02,-.15,.15),b=(.12,.45,0),t=(.08,.4,0),h=(0,-.7,0),F0=(0,.03,.02),F1=(0,0,.42))),
- (11,((.37,1.1,.16),(1,.12,.0)),dict(hips=(.02,-.12,.13),b=(.1,.5,0),t=(.05,.45,0),h=(0,-.8,0),F0=(0,.03,.02),F1=(0,0,.42))),
+ (8,((.31,1.05,.36),(1,-.02,.25)),dict(hips=(.02,-.15,.15),b=(.12,.45,0),t=(.08,.4,0),h=(0,-.7,0),F0=(0,.03,.02),F1=(0,0,.42))),
+ (11,((.34,1.1,.31),(.95,.12,-.28)),dict(hips=(.02,-.12,.13),b=(.1,.5,0),t=(.05,.45,0),h=(0,-.8,0),F0=(0,.03,.02),F1=(0,0,.42))),
  (15,G0,g)])
 T=math.tau
 action('attack3',[6,12],21,[

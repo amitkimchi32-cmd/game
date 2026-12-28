@@ -8,7 +8,7 @@ UP=dict(torso='b',head='torso',L0='b',L1='b',N0='L0',N1='L1',F0='N0',F1='N1',A0=
 for a in bpy.data.actions:
     arm.animation_data.action=a
     if hasattr(arm.animation_data,'action_suitable_slots') and arm.animation_data.action_suitable_slots:arm.animation_data.action_slot=arm.animation_data.action_suitable_slots[0]
-    mk={m.name:m.frame for m in a.pose_markers};end=int(mk.get('end',a.frame_range[1]));fr=[];sl=[];loop='loop' in mk
+    mk={m.name:m.frame for m in a.pose_markers};end=int(mk.get('end',a.frame_range[1]));fr=[];sl=[];gr=[];loop='loop' in mk
     for f in range(end+1):
         S.frame_set(f);bpy.context.view_layer.update();D={};row=[]
         for n in ORDER:
@@ -18,8 +18,9 @@ for a in bpy.data.actions:
             if n[0]=='F':L=D[UP[n]].inverted()@D[n]
             q=(CT@L@C).to_quaternion();row+=[round(x,3) for x in(q.x,q.y,q.z,q.w)]
         p=arm.pose.bones['b'];t=CT@(p.matrix.translation-D['b']@p.bone.matrix_local.translation);fr.append(row+[round(x,4) for x in t])
+        w=1-arm.pose.bones['REACH0'].constraints['free hand'].influence;st=arm.pose.bones['STAFF'].matrix;gr.append([round((arm.pose.bones['HAND.R0'].matrix.translation-st.translation).dot(st.to_3x3().col[1].normalized()),3),round(w,3)] if w>.01 else 0)      # where on the staff the right hand holds, and how firmly
         if 'sail' in mk:                      # the glider's sail, as the hips see it: place, turn, size
             p=arm.pose.bones['SAIL'];b=arm.pose.bones['b'];m=(b.matrix@b.bone.matrix_local.inverted()).inverted()@p.matrix;o=CT@m.translation;q=(CT@(m.to_3x3().normalized()@p.bone.matrix_local.to_3x3().inverted())@C).to_quaternion()
             sl.append([round(x,3) for x in(*o,q.x,q.y,q.z,q.w,*m.to_scale())])
-    out[a.name]=dict(**(dict(loop=1) if loop else {}),**(dict(sail=sl) if sl else {}),n=end,hit=sorted(v for k,v in mk.items() if k.startswith('hit')),f=fr)
+    out[a.name]=dict(**(dict(loop=1) if loop else {}),**(dict(sail=sl) if sl else dict(g=gr) if any(gr) else {}),n=end,hit=sorted(v for k,v in mk.items() if k.startswith('hit')),f=fr)
 arm.animation_data.action=was;json.dump(out,open(OUT,'w'),separators=(',',':'));print('moves saved:',{k:v['n'] for k,v in out.items()},os.path.getsize(OUT),'bytes')

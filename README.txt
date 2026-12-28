@@ -18,7 +18,7 @@ Ninth Lamp and can be walked. Climbing straight up is still possible.
 WASD moves, either Shift sprints, Space jumps, holding Space glides on
 descent. Ctrl or C rolls on the ground. Steep climbs consume stamina.
 
-The earlier alternate versions are included unchanged for reference.
+classic-2d.html and lowpoly-3d.html are earlier, separate versions. The game does not use them.
 
 Magic, destruction and interface update
 Each of the seventeen schools has its own casting moves, spell effects and sounds.
@@ -43,7 +43,7 @@ Fighting, aiming and Blender update
 - All 17 elements can be your main magic, each with its own right click, E and Q.
 - Staff: four hits in a row, a lunge while running, and a plunge from the air. Click early and the next hit is remembered.
 - Spells tab: drag keys to swap them, or click one and then the other. Click the same one again to let go.
-- blender/mage.blend holds the mage, the staff and every move: idle, walk, run, 27 casts, the held beam and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
+- blender/mage.blend holds the mage, the staff and every move: idle, walk, run, 76 casts, the held beam and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
   1. Open mage.blend. In the Dope Sheet, switch it to Action Editor and pick a move, such as attack1.
   2. Click the rig, go to Pose Mode, pick a frame, move (G) or turn (R) a control, press I to save that pose on the frame.
   3. The markers named hit0, hit1 are when the blow lands or the spell leaves, and end is where the move stops. Keep the names of the moves.
@@ -58,7 +58,9 @@ Movement and keys update
 - A spell now leaves the staff when the move releases it, not when the key goes down.
 - Keys: E spell, Q ultimate, R talk/open/light, V or middle click lock on.
 - Four element keys (1 to 4). T takes the last element out of the mix, hold T to empty it, hold a number to take that element out.
-- blender/moves_more.py holds the walk, run and casts that make_file.py puts in a new mage.blend.
+- blender/moves_more.py holds the walk and run, and blender/casts.py the casts, that make_file.py puts in a new mage.blend.
+- Every element has four casts of its own: two that alternate for the basic shot (_b, _c), one for E (_e) and one for the ultimate (_v). Moves starting with x_ are for mixed spells.
+- tools/blender/fist.py makes the closed right hand from the closed left one.
 
 Glider update
 - The sail opens only with 5 metres of air below you, and needs a second before it can open again.
@@ -91,7 +93,8 @@ Mage update
 
 Climbing and melee update
 - On steep rock the mage lies along the wall, faces it and carries the staff on the back.
-- Staff attacks are one-handed: the other arm swings out to the side, away from the staff.
+- Staff attacks are two-handed: the right hand stays on the lower half of the staff, about 20 cm or more from the left.
+- An ultimate roots the mage for a moment with a sign on the ground, then lets go with the music's big hit. Nothing can hurt the mage during the wind-up.
 - Staff hits go where the mage faces, or where the movement keys point. Only a locked foe, or one almost straight ahead, turns the mage.
 
 Fire update
@@ -105,6 +108,7 @@ Any sound without a recording is made up by the game itself, so a missing file n
 Everything is recorded: footsteps, swimming, staff swings and hits, a cast, hit and blast for all 17 elements,
 breaking wood, falling trees, crumbling rock, gravel, splashes, landing, rolling, the sail, climbing, lamps and
 chests, the background (sea, wind, birds, night, lamp fire) and four pieces of music (roaming, night, fight, boss).
+Nine more short pieces play during the ultimates. The eight other elements share the closest one.
 ElevenLabs' free plan is for non-commercial use and asks for credit: "Sounds made with ElevenLabs".
 
 ELEMENTS YOUR MAGE CAN'T USE

@@ -12,6 +12,7 @@ N={'step_grass':('Leather boots walking slowly through grass','takes',.42,.05),'
 'timber':('Thick tree trunk','one',2.2,.16),'thud':('Large tree falling','one',2.6,.18),'crumble':('Stone wall crumbling','one',2.6,.15),'gravel':('Handful of gravel','one',2,.1),'clack':('Single stones','takes',.4,.1),'splash':('Person jumping into','one',2,.16),'land':('Leather boots landing','takes',.4,.12),'roll':('Person in cloth','one',.8,.1),'sail':('Canvas sail','one',1.3,.13),'grab':('Hands gripping','takes',.45,.06),'hurt':('Body hit','takes',.4,.16),'lamp':('Large oil lamp','one',2.4,.13),'chest':('Old wooden chest','one',1.6,.12),
 'sea':('Gentle ocean','loop',12,.07),'wind':('Steady mountain','loop',12,.07),'day':('Quiet countryside','loop',12,.05),'night':('Calm night','loop',12,.045),'fire':('Burning wood','loop',12,.07),
 'mus_roam':('Calm orchestral','music',90,.09),'mus_night':('Quiet night music','music',90,.08),'mus_fight':('Urgent','music',60,.1),'mus_boss':('Huge dark','music',60,.11)}
+for e,w in dict(fire='Blazing epic',water='Surging epic',stone='Colossal slow',wind='Soaring epic',ice='Glacial',storm='Electrifying',shadow='Sinister',light='Majestic choir',wild='Primal').items():N['ult_'+e]=(w,'theme',8.5,.15)
 for i,e in enumerate(EL):N[e+'_b']=(C[i],'one',.9,.13);N[e+'_hit']=(H[i],'one',1.1,.17);N[e+'_boom']=(B[i],'one',3.6,.2)
 def load(f,ch=1):
     x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac',str(ch),'-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,'f4').copy();return x.reshape(-1,ch)
@@ -39,9 +40,14 @@ if __name__=='__main__':
     for n,(w,how,mx,v) in N.items():
         g=[i for i,p in L.items() if p.startswith(w)]
         if not g:miss.append(n);continue
-        m=how=='music';x=load(D+'raw/'+g[-1]+'.mp3',2 if m else 1);s=[]
+        m=how in('music','theme');x=load(D+'raw/'+g[-1]+'.mp3',2 if m else 1);s=[]
         if how=='takes':
             for i,t in enumerate(takes(x)):t=fade(t[:int(mx*SR)].copy(),60,2400);s.append((put(n+'-%d'%(i+1),level(t,v),'40k'),round(len(t)/SR,2)))
+        elif how=='theme':   # music for an ultimate: its big hit lands .9 s in, when the spell is let go, and it keeps its own ending
+            q=np.sqrt((x[:len(x)//(SR//10)*(SR//10)].reshape(-1,SR//10*2)**2).mean(1));last=np.nonzero(q>q.max()*.06)[0][-1]+1
+            up=[(q[i:i+3].mean()-(q[max(0,i-3):i].mean() if i else 0),i) for i in range(max(0,last-80),max(1,last-30))];near=[u for u in up if u[1]<max(1,last-50)];h=int(max(near if near and max(near)[0]>.35*max(up)[0] else up)[1]*SR//10);k=int(.9*SR);end=min(len(x),last*SR//10+SR//4)
+            y=np.array(x[h:end]);pre=x[h-k:h].copy() if h>=k else y[:k][::-1].copy();pre*=(np.linspace(.0 if h<k else .25,1,k)**(2 if h<k else 1))[:,None]*(.6 if h<k else 1)
+            t=fade(np.concatenate([pre,y])[:int(mx*SR)],200,int(.5*SR));print(' hit at',h/SR,'of',round(len(x)/SR,1),'length',round(len(t)/SR,1));s.append((put(n,level(t,v),'48k'),round(len(t)/SR,2)))
         elif how=='one':
             e=env(x);a=max(0,int(np.argmax(e>e.max()*.06))-2)*240;t=x[a:a+int(mx*SR)].copy();e=env(t);z=np.nonzero(e>e.max()*.012)[0][-1];t=fade(t[:(z+20)*240],60,int(.3*len(t)));s.append((put(n,level(t,v),'44k'),round(len(t)/SR,2)))
         else:
