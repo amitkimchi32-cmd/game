@@ -1,5 +1,5 @@
-THE LAMPS OF LOW WATER
-To play: open "dist/Lamps of Low Water.html" in Chrome, Edge or Firefox on a computer. It is one file and works offline.
+CATALYST
+To play: open "dist/Catalyst.html" in Chrome, Edge or Firefox on a computer. It is one file and works offline.
 
 index.html      the game (built file)
 src.html        the game code, edit this one
