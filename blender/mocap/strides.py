@@ -7,6 +7,7 @@ from bvh import load,q_of,m_of,rx
 J={k:np.array(v) for k,v in json.load(open(D+'/../../people/hero.json'))['bones'].items()};SHOW=1.12     # the game draws people 1.12 times as big
 # name: recording, frames of one stride (left foot ahead to left foot ahead), frames kept, seconds per stride and speed it is made for (game m/s), lean of hips and chest, how even left and right are made
 CLIPS=dict(walk=('16_47',131,264,40,1.10,1.55,.03,.05,.5),jog=('35_18',25,118,40,.735,2.9,.07,.12,.5),run=('104_37',29,118,40,.60,6.6,.17,.29,.6),sneak=('136_09',589,740,40,1.26,1.2,None,None,.6))
+FREE=dict(walk=(.36,.85,.22,.3),jog=(.26,1.7,.12,0),run=(.24,1.15,.12,0))          # how far the upper arm goes out, how much wider it swings, how far the forearm goes out, how much of its way across the chest stays
 def smooth(x,s):
     # soften round the loop, s samples wide
     k=np.exp(-.5*(np.arange(-3*int(s+1),3*int(s+1)+1)/s)**2);k/=k.sum();h=len(k)//2;y=np.concatenate([x[-h:],x,x[:h]]);return np.stack([np.convolve(c,k,'valid') for c in y.reshape(len(y),-1).T],-1).reshape(x.shape)
@@ -51,6 +52,10 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     if name=='run':
         for k in('L0','L1','N0','N1'):
             q=np.fft.rfft(v[k],axis=0);q[5:]=0;v[k]=np.fft.irfft(q,M,0);v[k]/=np.linalg.norm(v[k],axis=1,keepdims=True)
+    # the free arm: the runners held it across the chest, where the mage has a thick coat, a belt and a bag. The rhythm stays, the elbow and the hand go outwards, and the swing is wider
+    if name in FREE:
+        out_,sw,fo,fx=FREE[name];x=v['A0'];m=x.mean(0);x=m+(x-m)*[1,1,sw]+[-out_,0,0];v['A0']=x/np.linalg.norm(x,axis=1,keepdims=True)
+        y=v['E0'];y=y*[fx,1,1]+[-fo,0,0];v['E0']=y/np.linalg.norm(y,axis=1,keepdims=True)
     # hips: height and sway; feet from the leg directions
     hip=np.stack([hx,hy-hy.mean(),0*hx],-1);L=lambda x:np.linalg.norm(x);foot={};HIP=np.array([0,1.0,0])
     def feet(dy):

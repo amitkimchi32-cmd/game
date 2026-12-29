@@ -43,10 +43,10 @@ stride('jog',trail(.93,.75,.16,.33,.1))
 stride('run',trail(.96,.62,.1,.34,.08))
 low_carry=lambda p,d,mid,c:(mid+d,V((.06,.1,1)).normalized())          # the staff hangs level in the left hand, like a suitcase
 stride('sneak',low_carry)
-# standing: slow breathing, weight on one leg
+# standing: slow breathing, weight on one leg, the free hand clear of the bag on the hip
 a=begin('idle',dict(loop=0,end=96));grip_with(False,0)
 for f in range(0,97,16):
-    p=f/96*math.tau;q=Sn(p);staff(f,(.33,1.06+.004*q,.2),(.02,1,.02));free(f,(-.25,.985+.008*q,.1));setloc('b',(-.02+.006*Sn(p+1),-.022+.004*q,0),f);setrot('b',eu((.0,.1,-.02)),f);setrot('torso',eu((.025*q+.01,-.02,.03)),f);setrot('head',eu((-.02*q,-.06+.05*Sn(p+2),.0)),f)
+    p=f/96*math.tau;q=Sn(p);staff(f,(.33,1.06+.004*q,.2),(.02,1,.02));free(f,(-.345,.985+.008*q,.14));setloc('b',(-.02+.006*Sn(p+1),-.022+.004*q,0),f);setrot('b',eu((.0,.1,-.02)),f);setrot('torso',eu((.025*q+.01,-.02,.03)),f);setrot('head',eu((-.02*q,-.06+.05*Sn(p+2),.0)),f)
     for i,(x,z,t) in enumerate(((-.03,.07,-.12),(.03,-.07,.3))):setloc('FOOT%d'%i,(x,0,z),f);setrot('FOOT%d'%i,eu((0,t,0)),f)
 loop(a)
 # ---- casts: casts.py holds them. make_file.py and this file share their helpers
@@ -120,3 +120,11 @@ def strike(n,hits):
 strike('attack1',[7]);strike('attack2',[8]);strike('attack3',[9,12]);strike('attack4',[13])
 # climbing: in the game the staff hangs on the back; here the left hand only shows where it holds
 stride('climb',lambda p,d,mid,c:(mid+d,V((.3,1,-.3)).normalized()),LP)
+# the spells do not say where the free elbow points. They used to take over what the move before them left behind, so a new run changed them: now each has its own fixed place
+ELBOW_AT={'arcane shadow shield sound spray stone storm thrust time':(.4547,.7852,-.2364),'fire glide gravity hold':(.4055,.6655,-.2419),'idle':(.3,.3894,-.2003),'ice':(.5812,.3894,-.2003),'life light metal plunge poison':(1.0447,.5689,-.1065),'water wild wind x':(.8075,.3689,-.1568)}
+for ks,at in ELBOW_AT.items():
+    for a in list(bpy.data.actions):
+        if a.name.split('_')[0] in ks.split() and not any('ELBOW0' in c.data_path for c in curves(a)):
+            arm.animation_data.action=a
+            if arm.animation_data.action_suitable_slots:arm.animation_data.action_slot=arm.animation_data.action_suitable_slots[0]
+            pb['ELBOW0'].location=at;pb['ELBOW0'].keyframe_insert('location',frame=0)
