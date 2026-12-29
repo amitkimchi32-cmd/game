@@ -7,7 +7,13 @@ from bvh import load,q_of,m_of,rx
 J={k:np.array(v) for k,v in json.load(open(D+'/../../people/hero.json'))['bones'].items()};SHOW=1.12     # the game draws people 1.12 times as big
 # name: recording, frames of one stride (left foot ahead to left foot ahead), frames kept, seconds per stride and speed it is made for (game m/s), lean of hips and chest, how even left and right are made
 CLIPS=dict(walk=('16_47',131,264,40,1.10,1.55,.03,.05,.5),jog=('35_18',25,118,40,.735,2.9,.07,.12,.5),run=('104_37',29,118,40,.60,6.6,.17,.29,.6),sneak=('136_09',589,740,40,1.26,1.2,None,None,.6))
-FREE=dict(walk=(.36,.85,.22,.3),jog=(.26,1.7,.12,0),run=(.24,1.15,.12,0))          # how far the upper arm goes out, how much wider it swings, how far the forearm goes out, how much of its way across the chest stays
+FREE=dict(walk=(.36,.85,.22,.3),jog=(.26,1.7,.12,0),run=(.29,1.15,.18,0))          # how far the upper arm goes out, how much wider it swings, how far the forearm goes out, how much of its way across the chest stays
+# how much of the recorded rocking is kept: turn and side tilt of the hips, of the chest and of the head, the bounce, and how far a leg may stretch. The sprint recording waddled: hips tilting 23 degrees, head swaying 13 cm
+CALM=dict(run=dict(b=(.6,.3),t=(.55,.25),h=(.6,.5),up=.75,reach=.975))
+def calm(m,turn,tilt):
+    y=np.arctan2(-m[:,2,0],m[:,0,0])*turn;z=np.arcsin(np.clip(m[:,1,0],-1,1))*tilt;x=np.arctan2(-m[:,1,2],m[:,1,1]);c,s,o=np.cos,np.sin,0*x
+    f=lambda *r:np.stack([np.stack(q,-1) for q in r],-2);i=o+1
+    return f((c(y),o,s(y)),(o,i,o),(-s(y),o,c(y)))@f((c(z),-s(z),o),(s(z),c(z),o),(o,o,i))@f((i,o,o),(o,c(x),-s(x)),(o,s(x),c(x)))
 def smooth(x,s):
     # soften round the loop, s samples wide
     k=np.exp(-.5*(np.arange(-3*int(s+1),3*int(s+1)+1)/s)**2);k/=k.sum();h=len(k)//2;y=np.concatenate([x[-h:],x,x[:h]]);return np.stack([np.convolve(c,k,'valid') for c in y.reshape(len(y),-1).T],-1).reshape(x.shape)
@@ -44,6 +50,8 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     pit=lambda m:np.arctan2(m[:,2,1],m[:,1,1])
     if lh is None:lh,lt=pit(r['b']).mean(),pit(r['t']).mean();print('  crouch lean',lh.round(2),lt.round(2))      # the crouch keeps the lean of the recording
     r['b']=rx(lh-pit(r['b']).mean())@r['b'];r['t']=rx(lt-pit(r['t']).mean())@r['t'];r['h']=rx(.02-pit(r['h']).mean())@r['h']
+    if name in CALM:
+        for k in'bth':r[k]=calm(r[k],*CALM[name][k])
     if name=='sneak':          # the person held the hands against the body: here the arms hang loose and swing a little against the legs
         for k,s,o in(('0',-1,'1'),('1',1,'0')):
             w=smooth(v['L'+o][:,2:3]-v['L'+o][:,2].mean(),3)
@@ -109,7 +117,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     F={k:smooth(at(foot[k],own[k[1]]),.7) for k in foot};H=g(hip)+[0,dy,0]
     if name not in('walk','sneak'):
         # in the air a body rises and falls like a thrown ball: scale the bounce to the time in the air
-        air=(.5-con)*T;H[:,1]=H[:,1].mean()+(H[:,1]-H[:,1].mean())*1.0
+        air=(.5-con)*T;H[:,1]=H[:,1].mean()+(H[:,1]-H[:,1].mean())*CALM.get(name,{}).get('up',1.0)
     # nail the standing foot to the ground, and fade that correction through the swing
     for k,p0 in(('0',0),('1',.5)):
         h=F['F'+k]+np.einsum('nij,j->ni',R2['F'+k],heel);t=F['F'+k]+np.einsum('nij,j->ni',R2['F'+k],toe);ph=(U-p0)%1;o2=np.argsort(ph);ph=ph[o2];s=ph<con
@@ -128,7 +136,8 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
         for k in'01':
             for _ in range(8):
                 h=HIP+H[q]+R2['b'][q]@(J['L'+k]-HIP);l=L(F['F'+k][q]-h)
-                if l>LEG*.992:H[q,1]-=(l-LEG*.992)
+                far=LEG*CALM.get(name,{}).get('reach',.992)
+                if l>far:H[q,1]-=(l-far)
     H[:,1]=smooth(H[:,1:2],.8)[:,0]
     if name=='sneak':H[:,1]-=.09          # the person only half crouched: bend the knees more, the feet stay where they are
     A={}
