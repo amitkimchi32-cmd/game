@@ -133,8 +133,8 @@ Element levels
 - Each level makes that element's magic 3% stronger. The numbers are LOCKS, EMAX, eNeed and ePow in src.html.
 
 Riding the wind
-- Wind mages press E. Anyone with wind picks it alone and presses G (12 focus, once before landing).
-- No keys: a dash ahead. Move keys: a dash that way. Space: straight up, about 9.5 metres, high enough to open the sail. Space and a move key: a long leap.
+- Only for mages whose main magic is wind, with E.
+- No keys, or W: a dash ahead, the way the camera looks. S back, A left, D right, two keys slanting. Space: straight up, about 9.5 metres, high enough to open the sail. Space and a move key: a long leap.
 
 SIGILS, PLATES AND KITS UPDATE
 Mixes
@@ -155,3 +155,7 @@ Main magic: right click, E and Q
 - Companions have no health in this version, so healing always goes to you.
 
 Also fixed: about one foe in five was invisible and could not be knocked back.
+
+STREAMS AND STAFF UPDATE
+- Fire with F is a flame from the staff, water a stream that bends, follows the aim and splashes. Hold F to keep them going, up to 3 seconds.
+- The elements of a mix no longer float round the mage. They lock onto the staff as glowing bands, and its head takes the colour of the mix.
