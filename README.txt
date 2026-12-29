@@ -172,6 +172,6 @@ STREAMS AND STAFF UPDATE
 - Sound alone with F is a sonic boom from the hand: one blast that throws and stuns everything ahead (was: a held mist).
 
 STEADIER SPRINT AND FASTER STAFF UPDATE
-- The sprint no longer waddles: the hips tilt about 7 degrees instead of 23, and the head sways about half as much. The numbers are CALM in blender/mocap/strides.py.
+- The sprint no longer waddles: the hips tilt about 8 degrees instead of 23. The shoulders turn and the body bounces as much as in the jog. The numbers are CALM in blender/mocap/strides.py.
 - Staff attacks play 15% faster. The speed is MRATE in src.html.
 - The whoosh of the staff now comes with the swing, not with the click. The frame it starts on is w for each attack in FIGHT in src.html.

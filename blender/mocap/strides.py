@@ -8,8 +8,8 @@ J={k:np.array(v) for k,v in json.load(open(D+'/../../people/hero.json'))['bones'
 # name: recording, frames of one stride (left foot ahead to left foot ahead), frames kept, seconds per stride and speed it is made for (game m/s), lean of hips and chest, how even left and right are made
 CLIPS=dict(walk=('16_47',131,264,40,1.10,1.55,.03,.05,.5),jog=('35_18',25,118,40,.735,2.9,.07,.12,.5),run=('104_37',29,118,40,.60,6.6,.17,.29,.6),sneak=('136_09',589,740,40,1.26,1.2,None,None,.6))
 FREE=dict(walk=(.36,.85,.22,.3),jog=(.26,1.7,.12,0),run=(.29,1.15,.18,0))          # how far the upper arm goes out, how much wider it swings, how far the forearm goes out, how much of its way across the chest stays
-# how much of the recorded rocking is kept: turn and side tilt of the hips, of the chest and of the head, the bounce, and how far a leg may stretch. The sprint recording waddled: hips tilting 23 degrees, head swaying 13 cm
-CALM=dict(run=dict(b=(.6,.3),t=(.55,.25),h=(.6,.5),up=.75,reach=.975))
+# how much of the recorded rocking is kept: turn and side tilt of the hips, of the chest and of the head, the bounce, and how far a leg may stretch. The sprint recording waddled: hips tilting 23 degrees, head swaying 13 cm. The turn of the chest and the bounce stay as lively as in the jog, or the body looks stiff
+CALM=dict(run=dict(b=(.7,.35),t=(.97,.5),h=(.9,.8),up=.95,reach=.975))
 def calm(m,turn,tilt):
     y=np.arctan2(-m[:,2,0],m[:,0,0])*turn;z=np.arcsin(np.clip(m[:,1,0],-1,1))*tilt;x=np.arctan2(-m[:,1,2],m[:,1,1]);c,s,o=np.cos,np.sin,0*x
     f=lambda *r:np.stack([np.stack(q,-1) for q in r],-2);i=o+1
