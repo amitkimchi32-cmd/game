@@ -1,15 +1,18 @@
 # Walking, running, standing and the spell casts. make_file.py runs this, so it can use everything made there.
-import math
+import math,json
 rx=lambda a:eu((a,0,0))
 # ---- loops. One loop is two steps: foot 0 lands on frame 0, foot 1 halfway. The game runs them by distance walked, so feet do not slide
 # They are recordings of real people: mocap/strides.py fits them to the mage and evens them out. Here they become ordinary
 # key frames, and the arm with the staff is posed by hand, because the recorded people carried nothing
 STR=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/mocap/strides.json'));C,Sn=math.cos,math.sin
-def stride(n,carry):
-    c=STR[n];N=c['n'];a=begin(n,dict(loop=0,end=N));a['stride']=c['stride'];grip_with(False,0);mt=lambda m:M([list(r) for r in m])
-    A1=sum((V(p) for p in c['H1']),V((0,0,0)))/N
+def stride(n,carry,src=STR,marks={}):
+    c=src[n];N=c['n'];again=src is STR or 'loop' in c;a=begin(n,dict(end=N,**(dict(loop=0) if again else {}),**marks));grip_with(False,0)
+    if 'stride' in c:a['stride']=c['stride']
+    if 'limbs' in c:a['limbs']=json.dumps(c['limbs'])
+    mt=lambda m:M([list(r) for r in m])
+    A1=sum((V(p) for p in c['H1'][:N]),V((0,0,0)))/N
     for f in range(N+1):
-        i=f%N;q=lambda k:Q((c[k][i][3],*c[k][i][:3]));Bw,Tw=mt(c['bw'][i]),mt(c['tw'][i]);hp=V((0,1,0))+V(c['hips'][i])
+        i=f%N if again else f;q=lambda k:Q((c[k][i][3],*c[k][i][:3]));Bw,Tw=mt(c['bw'][i]),mt(c['tw'][i]);hp=V((0,1,0))+V(c['hips'][i])
         setloc('b',c['hips'][i],f);setrot('b',q('b'),f);setrot('torso',q('t'),f);setrot('head',q('h'),f)
         for k in'01':
             setloc('FOOT'+k,V(c['F'+k][i])-V(J['F'+k]),f);setrot('FOOT'+k,q('R'+k),f)
@@ -18,7 +21,7 @@ def stride(n,carry):
         free(f,inT(c['H0'][i]))
         sh,el,wr=(V(c[k][i]) for k in('A0','E0','H0'));m=(sh+wr)/2;d=el-m;d-=d.project(wr-sh);d=d.normalized() if d.length>.015 else V((0,0,-1));setloc('ELBOW0',inT(m+d*.8)-V((-.75,.75,-.55)),f)
         hand,dr=carry(f/N*math.tau,V(c['H1'][i])-A1,A1,c);staff(f,V((0,1,0))+Bw.transposed()@(hand-hp),Bw.transposed()@dr)
-    loop(a)
+    if again:loop(a)
 def with_stick(p,d,mid,c):
     # walking: the staff is a walking stick. It is set down with the right foot, stays put while the body passes, then swings ahead
     u=(p/math.tau)%1;s=c['stride']/1.12;on=.56;z0=.42
@@ -73,10 +76,21 @@ def plain(n,end,keys,again=False):
         o={**I,**k};staff(f,*o['s']);free(f,o['l']);body(f,o['hips'],o['b'],o['t'],o['h'],0,o['F0'],o['F1'])
         for i in'01':setrot('FOOT'+i,rx(o['p'+i]),f)
     if again:loop(a)
-def drop(p):
-    c,q=C(p),Sn(p)
-    return D(s=((.43+.02*c,1.5+.1*q,.08+.1*c),(.45,1,.1+.25*c)),l=(-.44+.02*q,1.52-.1*q,.06-.1*c),hips=(0,0,0),b=(.1+.05*q,.08*c,.07*q),t=(-.08,-.1*c,-.05*q),h=(.2,0,-.03*q),F0=(-.05,.26+.1*q,.12+.2*c),F1=(.05,.26-.1*q,-.02-.24*c),p0=.45-.25*c,p1=.55+.3*c)
-plain('fall',32,[(f,drop(f/32*T)) for f in range(0,33,4)],True)
-plain('land',16,[(0,D(s=((.38,1.2,.2),(.35,1,.1)),l=(-.4,1.15,.2),hips=(0,-.2,0),b=(.15,0,0),t=(.08,0,0),h=(-.05,0,0),**wide)),(3,D(s=((.36,1.08,.26),(.15,1,.15)),l=(-.34,.95,.28),hips=(0,-.36,-.02),b=(.38,0,0),t=(.15,0,0),h=(-.3,0,0),**wide)),(8,D(s=((.35,1.07,.23),(.08,1,.08)),l=(-.3,.97,.18),hips=(0,-.2,0),b=(.2,0,0),t=(.08,0,0),h=(-.15,0,0),**wide)),(16,{})])
-kn=D(F0=(-.05,0,.3),F1=(.05,0,-.3),p1=.75)
-plain('land_hard',34,[(0,D(s=((.38,1.2,.2),(.35,1,.1)),l=(-.38,1.1,.25),hips=(0,-.26,0),b=(.2,0,0),t=(.1,0,0),h=(-.05,0,0),F0=(-.05,0,.24),F1=(.05,0,-.24),p1=.5)),(4,D(s=((.33,1.1,.32),(.1,1,.25)),l=(-.24,1.0,.36),hips=(0,-.47,.02),b=(.6,0,0),t=(.3,0,0),h=(.1,0,0),**kn)),(13,D(s=((.33,1.1,.32),(.08,1,.22)),l=(-.24,1.0,.34),hips=(0,-.45,.02),b=(.52,0,0),t=(.27,0,0),h=(-.15,0,0),**kn)),(23,D(s=((.34,1.07,.27),(.04,1,.1)),l=(-.28,.98,.2),hips=(0,-.22,0),b=(.25,0,0),t=(.12,0,0),h=(-.2,0,0),F0=(-.04,0,.2),F1=(.04,0,-.2),p1=.35)),(34,{})])
+# ---- jumping, falling, landing and climbing, from recordings of real people too: mocap/leaps.py fits them to the mage
+LP=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/mocap/leaps.json'))
+def spear(p,d,mid,c):
+    # a running leap: the staff stays level at the side, the arm floats up with the jump
+    return V((.36,.98+max(-.06,min(.16,d.y*.4)),.12+d.z*.3)),V((.08,.12+d.z*.3,1)).normalized()
+def upright(k):
+    def f(p,d,mid,c):
+        h=mid+d;t=k*Sn(min(1,p/math.tau)*math.pi);return V((.34+.08*t,1.06+(h.y-1.06)*.55*t,.2+(h.z-.2)*.4*t)),V((.02+.3*t,1,.02+.12*t)).normalized()
+    return f
+def balance(p,d,mid,c):
+    h=mid+d;return V((max(.42,h.x),h.y,h.z)),V((.5,1,.1+.6*d.z)).normalized()
+def low(p,d,mid,c):
+    # landing: the staff props the crouch, then comes back upright
+    t=min(1,p/math.tau);k=(1-t)**1.5;return V((.35+.06*k,1.07+.08*k,.2+.1*k)),V((.02+.2*k,1,.02+.18*k)).normalized()
+for n in('leap','leap_b'):stride(n,spear,LP)
+stride('hop',upright(1),LP);stride('fall',balance,LP);stride('hop_land',upright(.3),LP,dict(hit0=0));stride('land',low,LP,dict(hit0=0));stride('land_hard',low,LP,dict(hit0=0))
+# climbing: in the game the staff hangs on the back; here the left hand only shows where it holds
+stride('climb',lambda p,d,mid,c:(mid+d,V((.3,1,-.3)).normalized()),LP)

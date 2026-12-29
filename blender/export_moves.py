@@ -22,5 +22,5 @@ for a in bpy.data.actions:
         if 'sail' in mk:                      # the glider's sail, as the hips see it: place, turn, size
             p=arm.pose.bones['SAIL'];b=arm.pose.bones['b'];m=(b.matrix@b.bone.matrix_local.inverted()).inverted()@p.matrix;o=CT@m.translation;q=(CT@(m.to_3x3().normalized()@p.bone.matrix_local.to_3x3().inverted())@C).to_quaternion()
             sl.append([round(x,3) for x in(*o,q.x,q.y,q.z,q.w,*m.to_scale())])
-    out[a.name]=dict(**(dict(loop=1) if loop else {}),**(dict(sail=sl) if sl else dict(g=gr) if any(gr) else {}),**(dict(stride=a['stride']) if 'stride' in a else {}),n=end,hit=sorted(v for k,v in mk.items() if k.startswith('hit')),f=fr)
+    out[a.name]=dict(**(dict(loop=1) if loop else {}),**(dict(sail=sl) if sl else dict(g=gr) if any(gr) else {}),**(dict(stride=a['stride']) if 'stride' in a else {}),**(dict(limbs=json.loads(a['limbs'])) if 'limbs' in a else {}),n=end,hit=sorted(v for k,v in mk.items() if k.startswith('hit')),f=fr)
 arm.animation_data.action=was;json.dump(out,open(OUT,'w'),separators=(',',':'));print('moves saved:',{k:v['n'] for k,v in out.items()},os.path.getsize(OUT),'bytes')

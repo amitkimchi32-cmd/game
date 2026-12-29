@@ -26,3 +26,13 @@ def load(f):
             else:L=L@rot(c[0],np.radians(D[:,k]))
         q=par[n];R[n]=L if q is None else R[q]@L;P[n]=p if q is None else P[q]+np.einsum('nij,nj->ni',R[q],p)
     return names,off,R,P
+def q_of(R):
+    # turn matrices to quaternions x,y,z,w, without sign jumps
+    o=[]
+    for m in R:
+        K=np.array([[m[0,0]-m[1,1]-m[2,2],0,0,0],[m[0,1]+m[1,0],m[1,1]-m[0,0]-m[2,2],0,0],[m[0,2]+m[2,0],m[1,2]+m[2,1],m[2,2]-m[0,0]-m[1,1],0],[m[2,1]-m[1,2],m[0,2]-m[2,0],m[1,0]-m[0,1],m[0,0]+m[1,1]+m[2,2]]])/3
+        q=np.linalg.eigh(K,'L')[1][:,-1];o.append(-q if o and q@o[-1]<0 else q)
+    return np.array(o)
+def m_of(q):
+    q=q/np.linalg.norm(q,axis=-1,keepdims=True);x,y,z,w=np.moveaxis(q,-1,0);return np.stack([np.stack([1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],-1),np.stack([2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],-1),np.stack([2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],-1)],-2)
+rx=lambda a:np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])

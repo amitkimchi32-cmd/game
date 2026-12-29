@@ -3,20 +3,10 @@
 import json,os,sys
 import numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
-from bvh import load
+from bvh import load,q_of,m_of,rx
 J={k:np.array(v) for k,v in json.load(open(D+'/../../people/hero.json'))['bones'].items()};SHOW=1.12     # the game draws people 1.12 times as big
 # name: recording, frames of one stride (left foot ahead to left foot ahead), frames kept, seconds per stride and speed it is made for (game m/s), lean of hips and chest, how even left and right are made
 CLIPS=dict(walk=('16_47',131,264,40,1.10,1.55,.03,.05,.5),jog=('35_18',25,118,40,.735,2.9,.07,.12,.5),run=('104_37',29,118,40,.60,6.6,.17,.29,.6))
-def q_of(R):
-    # turn matrices to quaternions x,y,z,w, without sign jumps
-    o=[]
-    for m in R:
-        K=np.array([[m[0,0]-m[1,1]-m[2,2],0,0,0],[m[0,1]+m[1,0],m[1,1]-m[0,0]-m[2,2],0,0],[m[0,2]+m[2,0],m[1,2]+m[2,1],m[2,2]-m[0,0]-m[1,1],0],[m[2,1]-m[1,2],m[0,2]-m[2,0],m[1,0]-m[0,1],m[0,0]+m[1,1]+m[2,2]]])/3
-        q=np.linalg.eigh(K,'L')[1][:,-1];o.append(-q if o and q@o[-1]<0 else q)
-    return np.array(o)
-def m_of(q):
-    q=q/np.linalg.norm(q,axis=-1,keepdims=True);x,y,z,w=np.moveaxis(q,-1,0);return np.stack([np.stack([1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],-1),np.stack([2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],-1),np.stack([2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],-1)],-2)
-rx=lambda a:np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])
 def smooth(x,s):
     # soften round the loop, s samples wide
     k=np.exp(-.5*(np.arange(-3*int(s+1),3*int(s+1)+1)/s)**2);k/=k.sum();h=len(k)//2;y=np.concatenate([x[-h:],x,x[:h]]);return np.stack([np.convolve(c,k,'valid') for c in y.reshape(len(y),-1).T],-1).reshape(x.shape)

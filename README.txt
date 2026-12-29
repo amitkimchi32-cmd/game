@@ -60,7 +60,9 @@ Movement and keys update
 - Four element keys (1 to 4). T takes the last element out of the mix, hold T to empty it, hold a number to take that element out.
 - Walking, jogging and sprinting come from recordings of real people: the free motion capture library of Carnegie Mellon University (mocap.cs.cmu.edu, recordings 16_47, 35_18 and 104_37), created with funding from NSF EIA-0196217, in the .bvh version by Bruce Hahne. See blender/mocap/READMEFIRST.txt.
 - blender/mocap/strides.py fits them to the mage and saves strides.json. moves_more.py turns that into the moves walk, jog and run in mage.blend, where they can be changed like any other move. They hold 40 frames for one stride, so in Blender they play slower than in the game.
-- The game mixes the three by speed: a jog is the normal pace, Shift sprints, and the walk shows on steep slopes and when starting and stopping.
+- Jumping, falling, landing and climbing are recordings from the same library (49_04 running leap, 13_41 standing jump, 82_03 and 82_04 jumps from a ledge, 13_34 climbing a ladder). blender/mocap/leaps.py fits them and saves leaps.json; moves_more.py makes the moves leap, leap_b, hop, fall, hop_land, land, land_hard and climb from it.
+- In a jump the game mixes the standing hop and the running leap by speed. On a cliff the body moves as recorded, with a longer reach, and each hand and foot holds a real point on the rock until its next turn.
+- The game mixes walk, jog and run by speed: a jog is the normal pace, Shift sprints, and the walk shows on steep slopes and when starting and stopping.
 - blender/moves_more.py holds the walk and run, and blender/casts.py the casts, that make_file.py puts in a new mage.blend.
 - Every element has four casts of its own: two that alternate for the basic shot (_b, _c), one for E (_e) and one for the ultimate (_v). Moves starting with x_ are for mixed spells.
 - tools/blender/fist.py makes the closed right hand from the closed left one.
