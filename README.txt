@@ -175,3 +175,7 @@ STEADIER SPRINT AND FASTER STAFF UPDATE
 - The sprint no longer waddles: the hips tilt about 8 degrees instead of 23. The shoulders turn and the body bounces as much as in the jog. The numbers are CALM in blender/mocap/strides.py.
 - Staff attacks play 15% faster. The speed is MRATE in src.html.
 - The whoosh of the staff now comes with the swing, not with the click. The frame it starts on is w for each attack in FIGHT in src.html.
+
+WEAPON MODELS
+- The folder weapons holds four low-poly models as separate .glb files: sword, bow, arrow and mage_staff. The origin is where the hand holds each one. They are not used in the game yet.
+- tools/blender/weapons.py makes them: blender -b -P tools/blender/weapons.py (add -- --preview picture.png for a picture).
