@@ -129,6 +129,7 @@ Learning and permanent locks
 Element levels
 - Every element has its own level, 1 to 10. A kill's experience is shared by how much of the damage each element did. Staff hits and companions' damage count towards the total but belong to no element.
 - Life, shield and time, when they are not the main magic, count as one equal part of a mix. They also learn from healing, blocking and slowing while a foe is after you.
+- Life, shield and time do no damage unless they are the main magic. Alone they only heal, block, slow or push. In a mix the damage counts as if they were not in it, and what they add still works.
 - Each level makes that element's magic 3% stronger. The numbers are LOCKS, EMAX, eNeed and ePow in src.html.
 
 Riding the wind
