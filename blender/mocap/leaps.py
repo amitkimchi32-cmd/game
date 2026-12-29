@@ -137,10 +137,16 @@ low=lowest();hip[:,1]=-low;hip[:,1]=soft(hip[:,1:2],.8)[:,0];hip[:,1]+=np.maximu
 save('roll',v,hip,legs(v,hip),tuck=1);out['roll']['go']=(go*1.12).round(4).tolist()
 # --- standing still in a crouch: the same person as in the crouched walk, waiting. Played there and back, slowly
 N=96;c=take('136_10',20,180,8);v=yaw_off(pick(c,80-75*np.cos(2*np.pi*np.arange(N+1)/N)));F=legs(v,np.zeros((N+1,3)));hip=np.zeros((N+1,3));hip[:,1]=-F['low'].mean()+(v['y']-v['y'].mean());F=legs(v,hip)
-for k in'01':
-    m=F['F'+k].mean(0);F['R'+k]=np.array([F['R'+k][0]*0+np.array([[np.cos(.2),0,np.sin(.2)*(1 if k=='1' else -1)],[0,1,0],[-np.sin(.2)*(1 if k=='1' else -1),0,np.cos(.2)]])]*(N+1));F['F'+k]=np.array([[m[0],J['F'+k][1],m[2]]]*(N+1))
-mid=(F['F0'][0,2]+F['F1'][0,2])/2;print('crouch feet',F['F0'][0].round(2),F['F1'][0].round(2))
-hip[:,1]-=.2;save('crouch',v,hip,F,loop=1)          # deeper than the recording, on the same feet
+# the person stands with the feet side by side, which looks like sitting. So: left foot ahead, right foot behind on its toes, the back leaning ahead, eyes up, arms hanging loose
+def ry(a):return np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
+def pitch_to(R,p):
+    q=np.arctan2(R[:,2,1],R[:,1,1]);return np.array([rx(p-q.mean())@m for m in R])
+v['b']=pitch_to(v['b'],.48);v['t']=pitch_to(v['t'],.86);v['h']=pitch_to(v['h'],.02);b=np.sin(2*np.pi*np.arange(N+1)/N)[:,None]
+for k,s,z,y,p in(('0',-1,-.29,.17,.56),('1',1,.2,.1078,0)):
+    F['F'+k]=np.array([[s*.15,y,z]]*(N+1));F['R'+k]=np.array([ry(s*.22)@rx(p)]*(N+1));T=[s*.3,0,1];F['K'+k]=(HIP+hip+E(v['b'],J['L'+k]-HIP)+F['F'+k])/2+np.array(T)*.3
+    v['A'+k]=np.array([s*.2,-.95,.02])+b*[0,0,.015];v['E'+k]=np.array([s*.2,-.9,.42])+b*[0,0,.02]
+    for q in'AE':v[q+k]=v[q+k]/L(v[q+k],axis=1)[:,None]
+hip[:,1]-=.07;hip[:,2]=-.02;save('crouch',v,hip,F,loop=1);out['crouch'].update({'T'+k:[[s*.3,0,.95]]*(N+1) for k,s in(('0',-1),('1',1))})
 # --- the staff attacks: real swings with a long two-handed weapon. The mage's left hand is the upper one, like the swordsman's; the batter and the
 # wood chopper hold it the other way, so they are mirrored. name: recording, first frame, hit, last frame, frames in the game, hit in the game, upper hand, how much lower and how far the feet are set apart, front and back, than recorded
 for name,(f,a,h_,b,N,g_,top,deep,step) in dict(attack1=('02_07',1704,1750,1790,17,7,'Left',.05,.16),attack2=('02_07',1790,1856,1898,18,8,'Left',.02,.07),attack3=('124_07',304,343,384,22,9,'Right',.03,0),attack4=('79_01',296,347,374,27,13,'Right',.1,.21)).items():

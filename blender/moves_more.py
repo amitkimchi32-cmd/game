@@ -41,7 +41,8 @@ def trail(lift,swing,pitch,out,ahead):
 stride('walk',with_stick)
 stride('jog',trail(.93,.75,.16,.33,.1))
 stride('run',trail(.96,.62,.1,.34,.08))
-stride('sneak',trail(.62,.5,.13,.36,.26))
+low_carry=lambda p,d,mid,c:(mid+d,V((.06,.1,1)).normalized())          # the staff hangs level in the left hand, like a suitcase
+stride('sneak',low_carry)
 # standing: slow breathing, weight on one leg
 a=begin('idle',dict(loop=0,end=96));grip_with(False,0)
 for f in range(0,97,16):
@@ -97,7 +98,7 @@ def low(p,d,mid,c):
     t=min(1,p/math.tau);k=(1-t)**1.5;return V((.35+.06*k,1.07+.08*k,.2+.1*k)),V((.02+.2*k,1,.02+.18*k)).normalized()
 for n in('leap','leap_b'):stride(n,spear,LP)
 stride('hop',upright(1),LP);stride('fall',balance,LP);stride('hop_land',upright(.3),LP,dict(hit0=0));stride('land',low,LP,dict(hit0=0));stride('land_hard',low,LP,dict(hit0=0))
-stride('crouch',lambda p,d,mid,c:(V((.36,.62+d.y,.26+d.z)),V((.05,.13,1)).normalized()),LP)
+stride('crouch',low_carry,LP)
 # the roll: the staff turns crossways in front of the body, goes over with it, and comes back to the side
 def across(p,d,mid,c):
     u=min(1,p/math.tau);i=round(u*c['n']);k=max(0,min(1,u/.16))*max(0,min(1,(1-u)/.3));k=k*k*(3-2*k);Tw=M([list(r) for r in c['tw'][i]]);hp=V((0,1,0))+V(c['hips'][i]);ch=hp+M([list(r) for r in c['bw'][i]])@V((0,.114,0))+Tw@V((.16,.2,.34));side=V((.36,hp.y+.02,hp.z+.1))

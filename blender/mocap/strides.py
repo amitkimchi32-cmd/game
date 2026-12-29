@@ -43,6 +43,10 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     pit=lambda m:np.arctan2(m[:,2,1],m[:,1,1])
     if lh is None:lh,lt=pit(r['b']).mean(),pit(r['t']).mean();print('  crouch lean',lh.round(2),lt.round(2))      # the crouch keeps the lean of the recording
     r['b']=rx(lh-pit(r['b']).mean())@r['b'];r['t']=rx(lt-pit(r['t']).mean())@r['t'];r['h']=rx(.02-pit(r['h']).mean())@r['h']
+    if name=='sneak':          # the person held the hands against the body: here the arms hang loose and swing a little against the legs
+        for k,s,o in(('0',-1,'1'),('1',1,'0')):
+            w=smooth(v['L'+o][:,2:3]-v['L'+o][:,2].mean(),3)
+            for q,d0,sw in(('A',[s*.2,-.95,.0],.3),('E',[s*.2,-.9,.42],.2)):x=np.array(d0)+w*[0,0,-sw];v[q+k]=x/np.linalg.norm(x,axis=1,keepdims=True)
     # the sprint recording has a tracking wobble in the shins: keep only the four slowest waves of the leg swing
     if name=='run':
         for k in('L0','L1','N0','N1'):
@@ -121,7 +125,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
                 h=HIP+H[q]+R2['b'][q]@(J['L'+k]-HIP);l=L(F['F'+k][q]-h)
                 if l>LEG*.992:H[q,1]-=(l-LEG*.992)
     H[:,1]=smooth(H[:,1:2],.8)[:,0]
-    if name=='sneak':H[:,1]-=.15          # the person only half crouched: bend the knees more, the feet stay where they are
+    if name=='sneak':H[:,1]-=.09          # the person only half crouched: bend the knees more, the feet stay where they are
     A={}
     for k in'01':
         h=np.array([0,1.114,0]);B2=R2['b'];wa=HIP+H+np.einsum('nij,j->ni',B2,h-HIP);sh=wa+np.einsum('nij,j->ni',R2['t'],J['A'+k]-h);el=sh+g(v['A'+k])*L(J['E'+k]-J['A'+k]);A['A'+k]=sh;A['E'+k]=el;A['H'+k]=el+g(v['E'+k])*L(J['H'+k]-J['E'+k])
