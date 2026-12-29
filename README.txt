@@ -27,7 +27,7 @@ Everything grows back when you rest at a lamp. Tab, M or Esc opens the menu:
 Map, Mage, Spells, Settings and Controls.
 
 Mixing update
-There are 17 elements. Keys 1 to 8 queue them, up to five once every rune lamp
+There are 17 elements. Keys 1 to 5 queue them, up to five once every rune lamp
 is lit. F casts the mix ahead (hold it for beams and sprays), G casts it around
 you, T clears it. 51 pairs have their own spell, any other mix works too.
 Fire can't be mixed with ice, nor life with poison or arcane: the second one is refused and what is picked stays. Wet foes freeze and take more
@@ -56,7 +56,7 @@ Movement and keys update
 - Fixed: the thighs were turned half round in staff attacks.
 - A spell now leaves the staff when the move releases it, not when the key goes down.
 - Keys: E spell, Q ultimate, R talk/open/light, V or middle click lock on.
-- Four element keys (1 to 4). T takes the last element out of the mix, hold T to empty it, hold a number to take that element out.
+- Five element keys (1 to 5). T takes the last element out of the mix, hold T to empty it, hold a number to take that element out.
 - Walking, jogging and sprinting come from recordings of real people: the free motion capture library of Carnegie Mellon University (mocap.cs.cmu.edu, recordings 16_47, 35_18 and 104_37), created with funding from NSF EIA-0196217, in the .bvh version by Bruce Hahne. See blender/mocap/READMEFIRST.txt.
 - blender/mocap/strides.py fits them to the mage and saves strides.json. moves_more.py turns that into the moves walk, jog and run in mage.blend, where they can be changed like any other move. They hold 40 frames for one stride, so in Blender they play slower than in the game.
 - Jumping, falling, landing and climbing are recordings from the same library (49_04 running leap, 13_41 standing jump, 82_03 and 82_04 jumps from a ledge, 13_34 climbing a ladder). blender/mocap/leaps.py fits them and saves leaps.json; moves_more.py makes the moves leap, leap_b, hop, fall, hop_land, land, land_hard and climb from it.
@@ -115,6 +115,22 @@ chests, the background (sea, wind, birds, night, lamp fire) and four pieces of m
 Nine more short pieces play during the ultimates. The eight other elements share the closest one.
 ElevenLabs' free plan is for non-commercial use and asks for credit: "Sounds made with ElevenLabs".
 
-ELEMENTS YOUR MAGE CAN'T USE
-In the real game a mage can't pick, mix or cast the opposites of their own magic: fire - ice and water,
-water - fire, ice - fire, life - poison and arcane, poison - life, arcane - life. Test mode has no such limit.
+PHASE 1 UPDATE
+Five keys
+- Five element keys, 1 to 5. Old saves get a fifth element by themselves.
+
+Learning and permanent locks
+- A new mage knows the main magic and four elements that lock nothing. The others are learned in the Spells tab: put one on a key, load a pair spell that uses it, or choose it as main magic.
+- Learning an element locks its opposites for good on that character: fire - ice, shadow - light and life, life - shadow and poison, nature - poison and metal, gravity - time. The game asks first. Water, stone, wind, lightning, sound, arcane and shield lock nothing.
+- So one mage can know 11 or 12 of the 17. Eclipse (light and shadow) and Venom thorns (poison and nature) only work in Test mode for now.
+- Fire with ice, life with poison and life with arcane still can't be in the same mix. Test mode has no locks.
+- An old save keeps its main magic and the keys it had. If two of those were opposites, the main magic wins, then the first key.
+
+Element levels
+- Every element has its own level, 1 to 10. A kill's experience is shared by how much of the damage each element did. Staff hits and companions' damage count towards the total but belong to no element.
+- Life, shield and time, when they are not the main magic, count as one equal part of a mix. They also learn from healing, blocking and slowing while a foe is after you.
+- Each level makes that element's magic 3% stronger. The numbers are LOCKS, EMAX, eNeed and ePow in src.html.
+
+Riding the wind
+- Wind mages press E. Anyone with wind picks it alone and presses G (12 focus, once before landing).
+- No keys: a dash ahead. Move keys: a dash that way. Space: straight up, about 9.5 metres, high enough to open the sail. Space and a move key: a long leap.
