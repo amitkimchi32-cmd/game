@@ -18,7 +18,6 @@ Ninth Lamp and can be walked. Climbing straight up is still possible.
 WASD moves, either Shift sprints, Space jumps, holding Space glides on
 descent. Ctrl or C rolls on the ground. Steep climbs consume stamina.
 
-classic-2d.html and lowpoly-3d.html are earlier, separate versions. The game does not use them.
 
 Magic, destruction and interface update
 Each of the seventeen schools has its own casting moves, spell effects and sounds.
