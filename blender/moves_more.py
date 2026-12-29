@@ -8,6 +8,7 @@ STR=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/mocap/strides.js
 def stride(n,carry,src=STR,marks={}):
     c=src[n];N=c['n'];again=src is STR or 'loop' in c;a=begin(n,dict(end=N,**(dict(loop=0) if again else {}),**marks));grip_with(False,0)
     if 'stride' in c:a['stride']=c['stride']
+    if 'go' in c:a['go']=json.dumps(c['go'])
     if 'limbs' in c:a['limbs']=json.dumps(c['limbs'])
     mt=lambda m:M([list(r) for r in m])
     A1=sum((V(p) for p in c['H1'][:N]),V((0,0,0)))/N
@@ -16,7 +17,10 @@ def stride(n,carry,src=STR,marks={}):
         setloc('b',c['hips'][i],f);setrot('b',q('b'),f);setrot('torso',q('t'),f);setrot('head',q('h'),f)
         for k in'01':
             setloc('FOOT'+k,V(c['F'+k][i])-V(J['F'+k]),f);setrot('FOOT'+k,q('R'+k),f)
-            kn=V(c['K'+k][i]);an=V(c['F'+k][i]);h=hp+Bw@(V(J['L'+k])-V((0,1,0)));m=(h+an)/2;d=kn-m;d-=d.project(an-h);d=(d.normalized() if d.length>.02 else V((0,0,1)));d=(d+V((0,0,.25))).normalized();to_=m+d*.9;setloc('KNEE'+k,to_-V([J['N'+k][0]+(-1,1)[int(k)]*.05,.6,1.0]),f)
+            kn=V(c['K'+k][i]);an=V(c['F'+k][i]);h=hp+Bw@(V(J['L'+k])-V((0,1,0)));m=(h+an)/2;d=kn-m;d-=d.project(an-h);d=(d.normalized() if d.length>.02 else V((0,0,1)));d=(d+(Bw@V((0,0,.1)) if 'tuck' in c else V((0,0,.25)))).normalized()
+            # in the staff attacks the knees follow the toes
+            if 'T0' in c:d=kn-m;d-=d.project(an-h);d=(d*.5+V(c['T'+k][i])*.16).normalized()
+            to_=m+d*.9;setloc('KNEE'+k,to_-V([J['N'+k][0]+(-1,1)[int(k)]*.05,.6,1.0]),f)
         ws=hp+Bw@V((0,.114,0));inT=lambda p:Tw.transposed()@(V(p)-ws)+V((0,1.114,0))          # the chest's own space
         free(f,inT(c['H0'][i]))
         sh,el,wr=(V(c[k][i]) for k in('A0','E0','H0'));m=(sh+wr)/2;d=el-m;d-=d.project(wr-sh);d=d.normalized() if d.length>.015 else V((0,0,-1));setloc('ELBOW0',inT(m+d*.8)-V((-.75,.75,-.55)),f)
@@ -37,6 +41,7 @@ def trail(lift,swing,pitch,out,ahead):
 stride('walk',with_stick)
 stride('jog',trail(.93,.75,.16,.33,.1))
 stride('run',trail(.96,.62,.1,.34,.08))
+stride('sneak',trail(.62,.5,.13,.36,.26))
 # standing: slow breathing, weight on one leg
 a=begin('idle',dict(loop=0,end=96));grip_with(False,0)
 for f in range(0,97,16):
@@ -92,5 +97,25 @@ def low(p,d,mid,c):
     t=min(1,p/math.tau);k=(1-t)**1.5;return V((.35+.06*k,1.07+.08*k,.2+.1*k)),V((.02+.2*k,1,.02+.18*k)).normalized()
 for n in('leap','leap_b'):stride(n,spear,LP)
 stride('hop',upright(1),LP);stride('fall',balance,LP);stride('hop_land',upright(.3),LP,dict(hit0=0));stride('land',low,LP,dict(hit0=0));stride('land_hard',low,LP,dict(hit0=0))
+stride('crouch',lambda p,d,mid,c:(V((.36,.62+d.y,.26+d.z)),V((.05,.13,1)).normalized()),LP)
+# the roll: the staff turns crossways in front of the body, goes over with it, and comes back to the side
+def across(p,d,mid,c):
+    u=min(1,p/math.tau);i=round(u*c['n']);k=max(0,min(1,u/.16))*max(0,min(1,(1-u)/.3));k=k*k*(3-2*k);Tw=M([list(r) for r in c['tw'][i]]);hp=V((0,1,0))+V(c['hips'][i]);ch=hp+M([list(r) for r in c['bw'][i]])@V((0,.114,0))+Tw@V((.16,.2,.34));side=V((.36,hp.y+.02,hp.z+.1))
+    at=side.lerp(ch,k);d=(V((.05,.12,1))*(1-k)+(Tw@V((1,.1,0)))*k).normalized()
+    # neither end of the staff may dig into the ground
+    y=max((.07-at.y)/1.2,min((at.y-.04)/.95,d.y));h=V((d.x,0,d.z)).normalized()*math.sqrt(max(0,1-y*y));return at,V((h.x,y,h.z))
+stride('roll',across,LP)
+# the staff attacks: the staff lies in both hands as the weapon did. The upper hand is where it was recorded, and the lower one takes the place on the staff that suits its arm
+def strike(n,hits):
+    c=LP[n];stride(n,lambda p,d,mid,c:(V((.3,1,.3)),V((0,1,0))),LP,{'hit%d'%i:h for i,h in enumerate(hits)});N=c['n']
+    grip_with(True,0)
+    for f in range(N+1):
+        Bw,Tw=(M([list(r) for r in c[k][f]]) for k in('bw','tw'));hp=V((0,1,0))+V(c['hips'][f]);d=V(c['S'][f]);staff(f,V((0,1,0))+Bw.transposed()@(V(c['H1'][f])-hp),Bw.transposed()@d.normalized())
+        ws=hp+Bw@V((0,.114,0));inT=lambda p:Tw.transposed()@(V(p)-ws)+V((0,1.114,0));sh,el,wr=(V(c[k][f]) for k in('A1','E1','H1'));m=(sh+wr)/2;q=el-m;q-=q.project(wr-sh);q=q.normalized() if q.length>.015 else V((0,0,-1));setloc('ELBOW1',inT(m+q*.8)-V((.75,.75,-.55)),f)
+    clear_staff(list(range(N+1)),lambda f:True)
+    if 'k' in c:          # the lower hand slides up the staff, as a wood chopper's does
+        for f in range(N+1):p=pb['HAND.R0'];p.location=rest['HAND.R0'].to_3x3().inverted()@B((0,c['k'][f]+.42,0));p.keyframe_insert('location',frame=f)
+    else:second_hand(list(range(N+1)))
+strike('attack1',[7]);strike('attack2',[8]);strike('attack3',[9,12]);strike('attack4',[13])
 # climbing: in the game the staff hangs on the back; here the left hand only shows where it holds
 stride('climb',lambda p,d,mid,c:(mid+d,V((.3,1,-.3)).normalized()),LP)

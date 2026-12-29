@@ -6,7 +6,7 @@ D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from bvh import load,q_of,m_of,rx
 J={k:np.array(v) for k,v in json.load(open(D+'/../../people/hero.json'))['bones'].items()};SHOW=1.12     # the game draws people 1.12 times as big
 # name: recording, frames of one stride (left foot ahead to left foot ahead), frames kept, seconds per stride and speed it is made for (game m/s), lean of hips and chest, how even left and right are made
-CLIPS=dict(walk=('16_47',131,264,40,1.10,1.55,.03,.05,.5),jog=('35_18',25,118,40,.735,2.9,.07,.12,.5),run=('104_37',29,118,40,.60,6.6,.17,.29,.6))
+CLIPS=dict(walk=('16_47',131,264,40,1.10,1.55,.03,.05,.5),jog=('35_18',25,118,40,.735,2.9,.07,.12,.5),run=('104_37',29,118,40,.60,6.6,.17,.29,.6),sneak=('136_09',589,740,40,1.26,1.2,None,None,.6))
 def smooth(x,s):
     # soften round the loop, s samples wide
     k=np.exp(-.5*(np.arange(-3*int(s+1),3*int(s+1)+1)/s)**2);k/=k.sum();h=len(k)//2;y=np.concatenate([x[-h:],x,x[:h]]);return np.stack([np.convolve(c,k,'valid') for c in y.reshape(len(y),-1).T],-1).reshape(x.shape)
@@ -41,6 +41,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
         x=np.linalg.svd(r[k]);r[k]=x[0]@x[2]
     for k in v:v[k]=smooth(v[k]/np.linalg.norm(v[k],axis=1,keepdims=True),1.5 if k[0]in'LN' else 3);v[k]/=np.linalg.norm(v[k],axis=1,keepdims=True)
     pit=lambda m:np.arctan2(m[:,2,1],m[:,1,1])
+    if lh is None:lh,lt=pit(r['b']).mean(),pit(r['t']).mean();print('  crouch lean',lh.round(2),lt.round(2))      # the crouch keeps the lean of the recording
     r['b']=rx(lh-pit(r['b']).mean())@r['b'];r['t']=rx(lt-pit(r['t']).mean())@r['t'];r['h']=rx(.02-pit(r['h']).mean())@r['h']
     # the sprint recording has a tracking wobble in the shins: keep only the four slowest waves of the leg swing
     if name=='run':
@@ -67,7 +68,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     # when is a foot on the ground: low, and moving back
     st={}
     for k in'01':
-        h,t=touch(k);y1=np.minimum(h[:,1],t[:,1]);z=np.where(h[:,1]<t[:,1],h[:,2],t[:,2]);back=np.gradient(foot['F'+k][:,2])<0;on=(y1<(.055 if name=='walk' else .05))&back;on=np.concatenate([on]*3);best=(0,0)
+        h,t=touch(k);y1=np.minimum(h[:,1],t[:,1]);z=np.where(h[:,1]<t[:,1],h[:,2],t[:,2]);back=np.gradient(foot['F'+k][:,2])<0;on=(y1<(.055 if name in('walk','sneak') else .05))&back;on=np.concatenate([on]*3);best=(0,0)
         q=0
         while q<M*2:
             if on[q]:
@@ -84,7 +85,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     stride=speed*T/SHOW                                                  # ground covered by one stride, in body sizes
     t0=st['0'][0];t1=(st['1'][0]-t0)%1;on=(st['0'][1]+st['1'][1])/2
     trav=np.mean([ (lambda F:at(F,np.array([st[k][0]+.12*on]))[0,2]-at(F,np.array([st[k][0]+.85*on]))[0,2])(foot['F'+k])/(.73) for k in'01'])      # how far a standing foot goes back under the hips
-    con=min(trav/stride,on*1.0 if name=='walk' else .95*on+.05) if name!='walk' else on;print(name,'stride %.2f'%stride,'stands',round(on,3),'travel %.2f'%trav,'-> stands',round(con,3),'left lands at',round(t1,3))
+    con=min(trav/stride,on*1.0 if name in('walk','sneak') else .95*on+.05) if name not in('walk','sneak') else on;print(name,'stride %.2f'%stride,'stands',round(on,3),'travel %.2f'%trav,'-> stands',round(con,3),'left lands at',round(t1,3))
     # new clock: foot 0 lands at 0, foot 1 at one half. The body keeps the recorded timing; each foot has its own clock, in which standing takes `con` of the stride
     U=np.linspace(0,1,N,endpoint=False)
     def ease(x,X,Y):
@@ -97,7 +98,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
     for k in R2:
         x=np.linalg.svd(R2[k]);R2[k]=x[0]@x[2]
     F={k:smooth(at(foot[k],own[k[1]]),.7) for k in foot};H=g(hip)+[0,dy,0]
-    if name!='walk':
+    if name not in('walk','sneak'):
         # in the air a body rises and falls like a thrown ball: scale the bounce to the time in the air
         air=(.5-con)*T;H[:,1]=H[:,1].mean()+(H[:,1]-H[:,1].mean())*1.0
     # nail the standing foot to the ground, and fade that correction through the swing
@@ -120,6 +121,7 @@ for name,(f,a,b,N,T,speed,lh,lt,even) in CLIPS.items():
                 h=HIP+H[q]+R2['b'][q]@(J['L'+k]-HIP);l=L(F['F'+k][q]-h)
                 if l>LEG*.992:H[q,1]-=(l-LEG*.992)
     H[:,1]=smooth(H[:,1:2],.8)[:,0]
+    if name=='sneak':H[:,1]-=.15          # the person only half crouched: bend the knees more, the feet stay where they are
     A={}
     for k in'01':
         h=np.array([0,1.114,0]);B2=R2['b'];wa=HIP+H+np.einsum('nij,j->ni',B2,h-HIP);sh=wa+np.einsum('nij,j->ni',R2['t'],J['A'+k]-h);el=sh+g(v['A'+k])*L(J['E'+k]-J['A'+k]);A['A'+k]=sh;A['E'+k]=el;A['H'+k]=el+g(v['E'+k])*L(J['H'+k]-J['E'+k])

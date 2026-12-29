@@ -16,7 +16,9 @@ M opens the terrain map. Gold paths link the waylamps. The red arrow shows
 the camera direction. The high trail winds up to the
 Ninth Lamp and can be walked. Climbing straight up is still possible.
 WASD moves, either Shift sprints, Space jumps, holding Space glides on
-descent. Ctrl or C rolls on the ground. Steep climbs consume stamina.
+descent. C rolls on the ground, and so does
+Left Ctrl while sprinting. Otherwise Left Ctrl crouches and stands up again:
+crouched you are slower, and enemies notice you from half as far. Steep climbs consume stamina.
 
 
 Magic, destruction and interface update
@@ -61,6 +63,8 @@ Movement and keys update
 - blender/mocap/strides.py fits them to the mage and saves strides.json. moves_more.py turns that into the moves walk, jog and run in mage.blend, where they can be changed like any other move. They hold 40 frames for one stride, so in Blender they play slower than in the game.
 - Jumping, falling, landing and climbing are recordings from the same library (49_04 running leap, 13_41 standing jump, 82_03 and 82_04 jumps from a ledge, 13_34 climbing a ladder). blender/mocap/leaps.py fits them and saves leaps.json; moves_more.py makes the moves leap, leap_b, hop, fall, hop_land, land, land_hard and climb from it.
 - In a jump the game mixes the standing hop and the running leap by speed. On a cliff the body moves as recorded, with a longer reach, and each hand and foot holds a real point on the rock until its next turn.
+- The roll and the crouch are recordings from the same library: 128_11 (run, dive over, roll, run) for the move roll, 136_09 (walk crouched) for sneak and the wait at the start of 136_10 for crouch. leaps.py and strides.py fit them too.
+- The four staff strikes are recordings too: 02_07 (swordplay) for attack1 and attack2, 124_07 (baseball swing) for attack3, 79_01 (chopping wood) for attack4. leaps.py corrects the path of the staff, and moves_more.py puts both hands on it.
 - The game mixes walk, jog and run by speed: a jog is the normal pace, Shift sprints, and the walk shows on steep slopes and when starting and stopping.
 - blender/moves_more.py holds the walk and run, and blender/casts.py the casts, that make_file.py puts in a new mage.blend.
 - Every element has four casts of its own: two that alternate for the basic shot (_b, _c), one for E (_e) and one for the ultimate (_v). Moves starting with x_ are for mixed spells.
