@@ -1,4 +1,4 @@
-# Makes four stylized low-poly weapons and saves each one as its own .glb file: sword, bow, arrow and mage staff.
+# Makes stylized low-poly weapons and saves each one as its own .glb file: sword, bow, arrow, mage staff and starter staff.
 #   blender -b -P tools/blender/weapons.py -- [output folder] [--preview picture.png]
 #   python tools/blender/weapons.py [output folder] [--preview picture.png]       (with pip install bpy)
 # Sizes are metres. The origin (0,0,0) of every weapon is where the hand holds it. In Blender the weapons point up (+Z) and
@@ -17,7 +17,8 @@ OUT=os.path.abspath(args[0]) if args else os.path.join(ROOT,'weapons')
 MATS=dict(
     steel=('9aa6b4',1,.34,0),edge=('e2e9f0',1,.2,0),iron=('4d535c',1,.5,0),gold=('d9a441',1,.32,0),
     wood=('7a4a26',0,.75,0),wood_dark=('4a2b17',0,.8,0),wood_light=('b98a55',0,.7,0),leather=('3c2218',0,.85,0),
-    string=('e6dcc0',0,.9,0),feather=('b8322a',0,.9,0),feather_pale=('efe6d2',0,.9,0),ruby=('c0182c',0,.15,0),crystal=('4fc3ff',0,.12,2.5))
+    string=('e6dcc0',0,.9,0),feather=('b8322a',0,.9,0),feather_pale=('efe6d2',0,.9,0),ruby=('c0182c',0,.15,0),crystal=('4fc3ff',0,.12,2.5),
+    branch=('8c6a45',0,.85,0),branch_cut=('cfae7c',0,.8,0),cord=('b39a6b',0,.95,0),cloth=('5d6b4a',0,.95,0),rough_stone=('7f9db0',0,.45,.25))
 def linear(h):
     c=[int(h[i:i+2],16)/255 for i in(0,2,4)];return[x/12.92 if x<=.04045 else((x+.055)/1.055)**2.4 for x in c]+[1]
 def material(n):
@@ -136,16 +137,39 @@ def staff():
         a=.4+i*math.tau/3;p=V((math.cos(a)*.105,math.sin(a)*.105,TOP+.13+.045*i));w.loft([[p-V((0,0,.02))],[p+V((.008*math.cos(k*math.tau/4),.008*math.sin(k*math.tau/4),0)) for k in range(4)],[p+V((0,0,.026))]],'crystal')
     return w.done()
 
+def starter_staff():
+    # what a new mage begins with: a branch cut in the woods, a rag for a grip, and a rough stone tied into the fork. No metal, hardly any glow
+    w=Weapon('starter_staff');TOP=.46;c=TOP+.105
+    path=[(.012,-.004,-.80),(.020,.004,-.62),(-.006,.010,-.44),(-.014,0,-.26),(0,0,-.10),(0,0,.10),(.014,-.006,.24),(.004,.006,.36),(0,0,TOP)]
+    w.tube(path,[.0125,.0150,.0140,.0165,.0160,.0165,.0180,.0175,.0215],'branch',sides=6)
+    w.tube([(.0121,-.0036,-.806),(.0124,-.0032,-.792)],.0105,'branch_cut',sides=6)          # the pale cut end
+    # two stubs where twigs were broken off
+    for a,b in(((.016,.006,-.54),(.047,.020,-.505)),((.010,-.004,.27),(-.026,-.026,.305))):
+        a,b=V(a),V(b);w.tube([a,b],[.0095,.0065],'branch',sides=5);w.tube([b-(b-a)*.02,b+(b-a)*.05],.0048,'branch_cut',sides=5)
+    # the fork: one long arm that curls over, one that snapped short
+    y=V((0,1,0));w.tube([(.004,0,TOP-.022),(.034,0,TOP+.030),(.050,.002,TOP+.085),(.050,.004,TOP+.140),(.034,.004,TOP+.190),(.006,.002,TOP+.216)],[.0145,.0140,.0120,.0100,.0075,0],'branch',sides=6,side=y)
+    w.tube([(-.004,0,TOP-.022),(-.034,0,TOP+.028),(-.049,-.003,TOP+.078),(-.054,-.004,TOP+.128)],[.0145,.0135,.0115,.0088],'branch',sides=6,side=y)
+    w.tube([(-.0539,-.004,TOP+.127),(-.0545,-.004,TOP+.133)],.0066,'branch_cut',sides=6,side=y)
+    # an uncut stone, and the cord that holds it
+    R=random.Random(3);ring=lambda z,q:[V(((q+R.uniform(-.004,.004))*math.cos(k*math.tau/6),(q+R.uniform(-.004,.004))*.85*math.sin(k*math.tau/6),z+R.uniform(-.004,.004))) for k in range(6)]
+    w.loft([[V((.003,0,c-.044))],ring(c-.020,.026),ring(c+.012,.031),[V((-.005,.002,c+.047))]],'rough_stone')
+    for h,t in((-.004,.10),(.012,-.12)):          # two turns of cord round the arms and the stone
+        w.tube([(-.068,0,c+h-t*.06),(-.030,-.034,c+h-t*.03),(.030,-.034,c+h+t*.03),(.068,0,c+h+t*.06),(.030,.034,c+h+t*.03),(-.030,.034,c+h-t*.03),(-.068,0,c+h-t*.06)],.0042,'cord',sides=4,side=V((0,0,1)))
+    for i in range(3):z=TOP-.050+i*.013;w.lathe([(z,.0218),(z+.0065,.0255),(z+.0125,.0218)],'cord',7)          # keeps the fork from splitting
+    w.wrap(-.080,.080,6,.0212,'cloth',7)
+    w.tube([(.018,.004,-.070),(.030,.010,-.105),(.027,.013,-.150)],[(.0100,.0022),(.0115,.0022),(.0075,.0018)],'cloth',side=y,box=True)          # the loose end of the rag
+    return w.done()
+
 def export(o):
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
     f=os.path.join(OUT,o.name+'.glb');bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_animations=False)
     o.data.calc_loop_triangles();print('saved',f,len(o.data.loop_triangles),'triangles',os.path.getsize(f),'bytes','size',[round(x,3) for x in o.dimensions])
 
 def preview(objs):
-    """A picture of all four, each drawn to the same height."""
+    """A picture of all of them, each drawn to the same height."""
     S=bpy.context.scene
     for i,o in enumerate(objs):
-        z=[v.co.z for v in o.data.vertices];k=1.7/(max(z)-min(z));o.scale=(k,)*3;o.rotation_euler=(0,0,dict(bow=math.radians(68)).get(o.name,math.radians(22)));o.location=((i-1.5)*.78,0,-(max(z)+min(z))/2*k)
+        z=[v.co.z for v in o.data.vertices];k=1.7/(max(z)-min(z));o.scale=(k,)*3;o.rotation_euler=(0,0,dict(bow=math.radians(68)).get(o.name,math.radians(22)));o.location=((i-(len(objs)-1)/2)*.68,0,-(max(z)+min(z))/2*k)
     def add(d,loc,rot):
         o=bpy.data.objects.new(d.name,d);o.location=loc;o.rotation_euler=rot;S.collection.objects.link(o);return o
     c=bpy.data.cameras.new('cam');c.type='ORTHO';c.ortho_scale=3.4;S.camera=add(c,(0,-6,0),(math.pi/2,0,0))
@@ -156,6 +180,6 @@ def preview(objs):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT,exist_ok=True)
-made=[f() for f in(sword,bow,arrow,staff)]
+made=[f() for f in(sword,bow,arrow,staff,starter_staff)]
 for o in made:export(o)
 if PREVIEW:preview(made)

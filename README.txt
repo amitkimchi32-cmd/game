@@ -177,5 +177,5 @@ STEADIER SPRINT AND FASTER STAFF UPDATE
 - The whoosh of the staff now comes with the swing, not with the click. The frame it starts on is w for each attack in FIGHT in src.html.
 
 WEAPON MODELS
-- The folder weapons holds four low-poly models as separate .glb files: sword, bow, arrow and mage_staff. The origin is where the hand holds each one. They are not used in the game yet.
+- The folder weapons holds low-poly models as separate .glb files: sword, bow, arrow, mage_staff and starter_staff (a plain branch with a rough stone). The origin is where the hand holds each one. They are not used in the game yet.
 - tools/blender/weapons.py makes them: blender -b -P tools/blender/weapons.py (add -- --preview picture.png for a picture).
