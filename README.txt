@@ -157,5 +157,6 @@ Main magic: right click, E and Q
 Also fixed: about one foe in five was invisible and could not be knocked back.
 
 STREAMS AND STAFF UPDATE
-- Fire with F is a flame from the staff, water a stream that bends, follows the aim and splashes. Hold F to keep them going, up to 3 seconds.
+- Fire with F is a flame from the staff, water a stream that bends, follows the aim and splashes. Hold F to keep them going, up to 6 seconds. The first 0.7 seconds are in the price of the spell, then it takes 7 focus a second, and 2 more for every further element.
 - The elements of a mix no longer float round the mage. They lock onto the staff as glowing bands, and its head takes the colour of the mix.
+- Keep a flame on the same grass or tree for 3.5 seconds and it catches fire. It burns for 3 seconds and does not spread. Grass is left bare, trees fall. Water and ice put it out. Hot air over burning grass lifts you: jump in and hold Space.
