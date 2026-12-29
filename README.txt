@@ -179,3 +179,6 @@ STEADIER SPRINT AND FASTER STAFF UPDATE
 WEAPON MODELS
 - The folder weapons holds low-poly models as separate .glb files: sword, bow, arrow, mage_staff and starter_staff (a plain branch with a rough stone). The origin is where the hand holds each one. They are not used in the game yet.
 - tools/blender/weapons.py makes them: blender -b -P tools/blender/weapons.py (add -- --preview picture.png for a picture).
+
+SLOWER FOCUS UPDATE
+- Focus comes back by itself at 1.5 a second (it was 3.2). Staff hits, perfect dodges, tonics, lamps and new levels give the same as before.
