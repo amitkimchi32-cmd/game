@@ -121,12 +121,12 @@ def arrow():
     return w.done()
 
 def staff():
-    w=Weapon('mage_staff');R=random.Random(7);TOP=.62
-    # a branch: a little crooked, thicker towards the head. It runs straight through the hand
-    zs=[-.92,-.74,-.56,-.38,-.2,-.09,.09,.2,.34,.48,TOP];off={z:V((R.uniform(-.011,.011),R.uniform(-.011,.011),0)) if abs(z)>.1 and z not in(-.92,TOP) else V((0,0,0)) for z in zs}
-    w.tube([off[z]+V((0,0,z)) for z in zs],[.0135+.0075*(z+.92)/1.54+(R.uniform(-.0015,.0022) if abs(z)>.1 else 0) for z in zs],'wood',sides=7)
-    w.lathe([(-.965,0),(-.945,.012),(-.90,.0185),(-.87,.0175)],'iron')
-    w.wrap(-.095,.095,8,.0222,'leather');[w.lathe([(z-.007,.0215),(z,.0262),(z+.007,.0215)],'gold') for z in(-.104,.104)]
+    w=Weapon('mage_staff');R=random.Random(7);TOP=.985
+    # a branch: a little crooked, thicker towards the head. It is straight and thin wherever the hands hold it (see STAFF SIZES in README.txt)
+    zs=[-.97,-.81,-.67,-.40,-.13,.13,.27,.44,.62,.80,TOP];off={z:V((R.uniform(-.011,.011),R.uniform(-.011,.011),0)) if z>.2 or -.9<z<-.7 else V((0,0,0)) for z in zs}
+    w.tube([off[z]+V((0,0,z)) for z in zs],[.0140+.0065*(z+.97)/1.955+(R.uniform(-.0012,.0018) if z>.2 else 0) for z in zs],'wood',sides=7)
+    w.lathe([(-1.020,0),(-1.0,.012),(-.955,.0185),(-.925,.0175)],'iron')
+    w.wrap(-.105,.105,8,.0215,'leather');[w.lathe([(z-.007,.0215),(z,.0262),(z+.007,.0215)],'gold') for z in(-.114,.114)]
     w.lathe([(TOP-.055,.0235),(TOP-.045,.030),(TOP-.012,.034),(TOP+.004,.028)],'gold')
     # four roots grow out of the head and close round the crystal
     for i in range(4):
@@ -139,25 +139,26 @@ def staff():
 
 def starter_staff():
     # what a new mage begins with: a branch cut in the woods, a rag for a grip, and a rough stone tied into the fork. No metal, hardly any glow
-    w=Weapon('starter_staff');TOP=.46;c=TOP+.105
-    path=[(.012,-.004,-.80),(.020,.004,-.62),(-.006,.010,-.44),(-.014,0,-.26),(0,0,-.10),(0,0,.10),(.014,-.006,.24),(.004,.006,.36),(0,0,TOP)]
-    w.tube(path,[.0125,.0150,.0140,.0165,.0160,.0165,.0180,.0175,.0215],'branch',sides=6)
-    w.tube([(.0121,-.0036,-.806),(.0124,-.0032,-.792)],.0105,'branch_cut',sides=6)          # the pale cut end
-    # two stubs where twigs were broken off
-    for a,b in(((.016,.006,-.54),(.047,.020,-.505)),((.010,-.004,.27),(-.026,-.026,.305))):
+    w=Weapon('starter_staff');TOP=.985;K=1.2;c=TOP+.105*K
+    path=[(.014,-.004,-1.015),(.022,.006,-.86),(.004,.008,-.74),(0,0,-.66),(0,0,-.40),(0,0,-.13),(0,0,.13),(.010,-.006,.27),(-.007,.005,.42),(.006,.005,.60),(-.006,-.004,.78),(0,0,TOP)]
+    w.tube(path,[.0130,.0160,.0150,.0158,.0165,.0165,.0168,.0180,.0172,.0185,.0180,.0225],'branch',sides=7)
+    w.tube([(.0142,-.0046,-1.020),(.0137,-.0034,-1.006)],.0108,'branch_cut',sides=7)          # the pale cut end
+    # two stubs where twigs were broken off, away from the places where the hands hold
+    for a,b in(((.018,.006,-.84),(.050,.020,-.805)),((.008,-.004,.27),(-.028,-.026,.305))):
         a,b=V(a),V(b);w.tube([a,b],[.0095,.0065],'branch',sides=5);w.tube([b-(b-a)*.02,b+(b-a)*.05],.0048,'branch_cut',sides=5)
     # the fork: one long arm that curls over, one that snapped short
-    y=V((0,1,0));w.tube([(.004,0,TOP-.022),(.034,0,TOP+.030),(.050,.002,TOP+.085),(.050,.004,TOP+.140),(.034,.004,TOP+.190),(.006,.002,TOP+.216)],[.0145,.0140,.0120,.0100,.0075,0],'branch',sides=6,side=y)
-    w.tube([(-.004,0,TOP-.022),(-.034,0,TOP+.028),(-.049,-.003,TOP+.078),(-.054,-.004,TOP+.128)],[.0145,.0135,.0115,.0088],'branch',sides=6,side=y)
-    w.tube([(-.0539,-.004,TOP+.127),(-.0545,-.004,TOP+.133)],.0066,'branch_cut',sides=6,side=y)
+    y=V((0,1,0));A=lambda*q:[(x*K,d*K,TOP+z*K) for x,d,z in q];R_=lambda*q:[r*K for r in q]
+    w.tube(A((.004,0,-.022),(.034,0,.030),(.050,.002,.085),(.050,.004,.140),(.034,.004,.190),(.006,.002,.216)),R_(.0135,.0135,.0118,.0100,.0075,0),'branch',sides=6,side=y)
+    w.tube(A((-.004,0,-.022),(-.034,0,.028),(-.049,-.003,.078),(-.054,-.004,.128)),R_(.0135,.0130,.0112,.0088),'branch',sides=6,side=y)
+    w.tube(A((-.0539,-.004,.127),(-.0545,-.004,.133)),.0066*K,'branch_cut',sides=6,side=y)
     # an uncut stone, and the cord that holds it
-    R=random.Random(3);ring=lambda z,q:[V(((q+R.uniform(-.004,.004))*math.cos(k*math.tau/6),(q+R.uniform(-.004,.004))*.85*math.sin(k*math.tau/6),z+R.uniform(-.004,.004))) for k in range(6)]
-    w.loft([[V((.003,0,c-.044))],ring(c-.020,.026),ring(c+.012,.031),[V((-.005,.002,c+.047))]],'rough_stone')
+    R=random.Random(3);ring=lambda z,q:[V(((q+R.uniform(-.004,.004))*K*math.cos(k*math.tau/6),(q+R.uniform(-.004,.004))*K*.85*math.sin(k*math.tau/6),z+R.uniform(-.004,.004)*K)) for k in range(6)]
+    w.loft([[V((.003,0,c-.044*K))],ring(c-.020*K,.026),ring(c+.012*K,.031),[V((-.005,.002,c+.047*K))]],'rough_stone')
     for h,t in((-.004,.10),(.012,-.12)):          # two turns of cord round the arms and the stone
-        w.tube([(-.068,0,c+h-t*.06),(-.030,-.034,c+h-t*.03),(.030,-.034,c+h+t*.03),(.068,0,c+h+t*.06),(.030,.034,c+h+t*.03),(-.030,.034,c+h-t*.03),(-.068,0,c+h-t*.06)],.0042,'cord',sides=4,side=V((0,0,1)))
-    for i in range(3):z=TOP-.050+i*.013;w.lathe([(z,.0218),(z+.0065,.0255),(z+.0125,.0218)],'cord',7)          # keeps the fork from splitting
-    w.wrap(-.080,.080,6,.0212,'cloth',7)
-    w.tube([(.018,.004,-.070),(.030,.010,-.105),(.027,.013,-.150)],[(.0100,.0022),(.0115,.0022),(.0075,.0018)],'cloth',side=y,box=True)          # the loose end of the rag
+        w.tube([(x*K,d*K,c+(h+t*u)*K) for x,d,u in((-.068,0,-.06),(-.030,-.034,-.03),(.030,-.034,.03),(.068,0,.06),(.030,.034,.03),(-.030,.034,-.03),(-.068,0,-.06))],.0046,'cord',sides=4,side=V((0,0,1)))
+    for i in range(3):z=TOP-.050+i*.013;w.lathe([(z,.0225),(z+.0065,.0262),(z+.0125,.0225)],'cord',7)          # keeps the fork from splitting
+    w.wrap(-.115,.165,10,.0208,'cloth',8)
+    w.tube([(.016,.004,.162),(.030,.010,.150),(.031,.012,.128)],[(.0085,.0020),(.0100,.0020),(.0065,.0016)],'cloth',side=y,box=True)          # the loose end of the rag
     return w.done()
 
 def export(o):

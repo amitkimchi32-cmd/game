@@ -28,11 +28,11 @@ def stride(n,carry,src=STR,marks={}):
     if again:loop(a)
 def with_stick(p,d,mid,c):
     # walking: the staff is a walking stick. It is set down with the right foot, stays put while the body passes, then swings ahead
-    u=(p/math.tau)%1;s=c['stride']/1.12;on=.56;z0=.42
+    u=(p/math.tau)%1;s=c['stride']/1.12;on=.56;z0=.47
     if u<on:tz,ty=z0-s*u,0
     else:
         k=(u-on)/(1-on);e=k*k*(3-2*k);z1=z0-s*on;v=s*(1-on);tz=z1+(z0-z1)*e-v*(k*(1-k)*(1-2*k));ty=.13*Sn(k*math.pi)
-    hz=.17+.12*C(p-.35);dz=tz-hz;L=1.02;hy=ty+.02+math.sqrt(L*L-dz*dz-.0009);hand=V((.31,hy,hz));return hand,(hand-V((.34,ty+.02,tz))).normalized()
+    hz=.23+.10*C(p-.35);dz=tz-hz;L=1.10;hy=ty+.02+math.sqrt(L*L-dz*dz-.0009);hand=V((.31,hy,hz));return hand,(hand-V((.34,ty+.02,tz))).normalized()
 def trail(lift,swing,pitch,out,ahead):
     # running: the staff is carried level at the side, like a spear. The arm still pumps, but less, and the staff stays steady
     def f(p,d,mid,c):
@@ -43,14 +43,17 @@ stride('jog',trail(.93,.75,.16,.33,.1))
 stride('run',trail(.96,.62,.1,.34,.08))
 low_carry=lambda p,d,mid,c:(mid+d,V((.06,.1,1)).normalized())          # the staff hangs level in the left hand, like a suitcase
 stride('sneak',low_carry)
+# where the staff is held at rest: high enough that the forearm is nearly level, so the elbow bends and not the wrist. The hand holds 6 cm above
+# the usual place for this; the game slides the staff down through the hand by as much (SLIDE in src.html), so its foot stands on the ground
+REST=(.30,1.15,.24)
 # standing: slow breathing, weight on one leg, the free hand clear of the bag on the hip
 a=begin('idle',dict(loop=0,end=96));grip_with(False,0)
 for f in range(0,97,16):
-    p=f/96*math.tau;q=Sn(p);staff(f,(.33,1.06+.004*q,.2),(.02,1,.02));free(f,(-.345,.985+.008*q,.14));setloc('b',(-.02+.006*Sn(p+1),-.022+.004*q,0),f);setrot('b',eu((.0,.1,-.02)),f);setrot('torso',eu((.025*q+.01,-.02,.03)),f);setrot('head',eu((-.02*q,-.06+.05*Sn(p+2),.0)),f)
+    p=f/96*math.tau;q=Sn(p);staff(f,(REST[0],REST[1]+.004*q,REST[2]),(.02,1,.08));free(f,(-.345,.985+.008*q,.14));setloc('b',(-.02+.006*Sn(p+1),-.022+.004*q,0),f);setrot('b',eu((.0,.1,-.02)),f);setrot('torso',eu((.025*q+.01,-.02,.03)),f);setrot('head',eu((-.02*q,-.06+.05*Sn(p+2),.0)),f)
     for i,(x,z,t) in enumerate(((-.03,.07,-.12),(.03,-.07,.3))):setloc('FOOT%d'%i,(x,0,z),f);setrot('FOOT%d'%i,eu((0,t,0)),f)
 loop(a)
 # ---- casts: casts.py holds them. make_file.py and this file share their helpers
-I=dict(s=((.33,1.06,.2),(.02,1,.02)),l=(-.25,.985,.1),hips=(-.02,-.022,0),b=(0,.1,-.02),t=(.01,-.02,.03),h=(0,-.06,0),F0=(-.03,0,.07),F1=(.03,0,-.07),yaw=0,p0=0,p1=0)
+I=dict(s=(REST,(.02,1,.08)),l=(-.25,.985,.1),hips=(-.02,-.022,0),b=(0,.1,-.02),t=(.01,-.02,.03),h=(0,-.06,0),F0=(-.03,0,.07),F1=(.03,0,-.07),yaw=0,p0=0,p1=0)
 D=dict
 wide=D(F0=(-.14,0,.03),F1=(.14,0,-.03))
 T=math.tau

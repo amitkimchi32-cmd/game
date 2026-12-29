@@ -67,7 +67,7 @@ for n,q in d['parts'].items():
     for k in range(4):
         for v in np.nonzero(ww[:,k]>0)[0]:vg[jj[v,k]].add([int(v)],float(ww[v,k]),'ADD')
     o.parent=arm;m=o.modifiers.new('rig','ARMATURE');m.object=arm;o.hide_select=True
-cu=bpy.data.curves.new('staff','CURVE');cu.dimensions='3D';cu.bevel_depth=.0165;sp=cu.splines.new('POLY');pts=[(0,-1.02,0),(0,0,0),(0,.86,-.01),(0,1.08,-.03),(0,1.24,.03),(0,1.27,.14),(0,1.19,.215),(0,1.0,.215)];sp.points.add(len(pts)-1)
+cu=bpy.data.curves.new('staff','CURVE');cu.dimensions='3D';cu.bevel_depth=.0165;sp=cu.splines.new('POLY');pts=[(0,-1.02,0),(0,0,0),(0,.985,0),(.041,1.02,0),(.060,1.09,0),(.060,1.15,0),(.041,1.21,0),(.007,1.24,0)];sp.points.add(len(pts)-1)
 for a,p in zip(sp.points,pts):a.co=(*B(V(p)+grip),1)
 cu.materials.append(mat('staff','5d3f29'));o=bpy.data.objects.new('staff',cu);S.collection.objects.link(o);o.hide_select=True;o.parent=arm;c=o.constraints.new('CHILD_OF');c.target=arm;c.subtarget='STAFF';c.inverse_matrix=(arm.matrix_world@arm.data.bones['STAFF'].matrix_local).inverted()
 # ---- the glider's sail: the same shape the game draws. It is shrunk to nothing in every other move
