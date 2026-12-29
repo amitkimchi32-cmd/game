@@ -28,9 +28,9 @@ Map, Mage, Spells, Settings and Controls.
 
 Mixing update
 There are 17 elements. Keys 1 to 5 queue them, up to five once every rune lamp
-is lit. F casts the mix ahead (hold it for beams and sprays), G casts it around
-you, T clears it. 51 pairs have their own spell, any other mix works too.
-Fire can't be mixed with ice, nor life with poison or arcane: the second one is refused and what is picked stays. Wet foes freeze and take more
+is lit. F casts the mix ahead (hold it to aim, or to keep a spray going), G casts it around
+you, T clears it. 54 pairs have their own spell, any other mix works too.
+Fire can't be mixed with ice, nor life with poison: the second one is refused and what is picked stays. Wet foes freeze and take more
 from lightning, frozen foes shatter, poison catches fire.
 The Spells tab lists it all and changes which elements are on the keys.
 Test mode on the title screen keeps ultimates, E spells and focus ready, always
@@ -42,7 +42,7 @@ Fighting, aiming and Blender update
 - All 17 elements can be your main magic, each with its own right click, E and Q.
 - Staff: four hits in a row, a lunge while running, and a plunge from the air. Click early and the next hit is remembered.
 - Spells tab: drag keys to swap them, or click one and then the other. Click the same one again to let go.
-- blender/mage.blend holds the mage, the staff and every move: idle, walk, jog, run, 76 casts, the held beam and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
+- blender/mage.blend holds the mage, the staff and every move: idle, walk, jog, run, 76 casts, a held cast and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
   1. Open mage.blend. In the Dope Sheet, switch it to Action Editor and pick a move, such as attack1.
   2. Click the rig, go to Pose Mode, pick a frame, move (G) or turn (R) a control, press I to save that pose on the frame.
   3. The markers named hit0, hit1 are when the blow lands or the spell leaves, and end is where the move stops. Keep the names of the moves.
@@ -86,7 +86,7 @@ Mix update
 - More of the same element makes the spell bigger, such as a larger boulder.
 
 Aiming update
-- A spell that lands at a distance shows its outline while F is held and is cast when F is let go: a circle for areas, an arc for walls, barriers and mines, a strip for the ground crack. The outline shows at no other time.
+- A spell that lands at a distance shows its outline while F is held and is cast when F is let go: a circle for areas, a small ring on the foe for homing orbs, an arc for plates and traps, a strip for the ground crack. The outline shows at no other time.
 - An ultimate that lands at a distance works the same way with Q.
 - The crosshair is one dot, closer to the character's head. It turns red on a foe.
 
@@ -123,7 +123,7 @@ Learning and permanent locks
 - A new mage knows the main magic and four elements that lock nothing. The others are learned in the Spells tab: put one on a key, load a pair spell that uses it, or choose it as main magic.
 - Learning an element locks its opposites for good on that character: fire - ice, shadow - light and life, life - shadow and poison, nature - poison and metal, gravity - time. The game asks first. Water, stone, wind, lightning, sound, arcane and shield lock nothing.
 - So one mage can know 11 or 12 of the 17. Eclipse (light and shadow) and Venom thorns (poison and nature) only work in Test mode for now.
-- Fire with ice, life with poison and life with arcane still can't be in the same mix. Test mode has no locks.
+- Fire with ice and life with poison still can't be in the same mix. Test mode has no locks.
 - An old save keeps its main magic and the keys it had. If two of those were opposites, the main magic wins, then the first key.
 
 Element levels
@@ -135,3 +135,23 @@ Element levels
 Riding the wind
 - Wind mages press E. Anyone with wind picks it alone and presses G (12 focus, once before landing).
 - No keys: a dash ahead. Move keys: a dash that way. Space: straight up, about 9.5 metres, high enough to open the sail. Space and a move key: a long leap.
+
+SIGILS, PLATES AND KITS UPDATE
+Mixes
+- Arcane turns a mix into a homing orb. It leaves a sigil on what it hits, and the sigil strikes again after 1.5 seconds, or at once when another spell hits that foe.
+- Shield no longer makes walls, barriers or domes. F: a plate floats in front of you and blocks that side. G: six plates circle you, soak up hits, and take off 20% of every blow, or 50% if the foe attacks with the element in the mix.
+- Life, F: a pulse that heals. G: a healing aura. Mixed with other magic it is a homing orb that sends health back to you.
+- Time alone, F: slows one foe, or puts a broken ruin back together for 20 seconds. Time fields also slow foes' shots.
+- Arcane + shield, Resonance ward: catches foes' shots and turns each into focus and shield.
+- Life + arcane, Mending echo: heals twice. These two can now be mixed.
+- Metal + gravity, Magnetic traps: discs that pull foes in, snap shut and crack their armour.
+
+Main magic: right click, E and Q
+- Arcane: Resonance bolt, Sigil cascade, Arcane convergence.
+- Shield: Aegis bash, Thorns flare (stronger the more your plates soaked up), Bastion slam.
+- Life: Vitality siphon, Wither bloom, Cycle of renewal. All hurt gloam moths and the Snuffer 50% more.
+- Time: Chrono lance, Stasis fracture (press E again to end it early), Hourglass collapse.
+- Bastion slam and Cycle of renewal: tap Q for around you, hold it to aim.
+- Companions have no health in this version, so healing always goes to you.
+
+Also fixed: about one foe in five was invisible and could not be knocked back.
