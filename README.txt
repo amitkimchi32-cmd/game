@@ -135,6 +135,7 @@ Element levels
 Riding the wind
 - Only for mages whose main magic is wind, with E.
 - No keys, or W: a dash ahead, the way the camera looks. S back, A left, D right, two keys slanting. Space: straight up, about 9.5 metres, high enough to open the sail. Space and a move key: a long leap.
+- The keys need not be pressed together: jump, then press E at any moment of the jump.
 
 SIGILS, PLATES AND KITS UPDATE
 Mixes
@@ -147,7 +148,7 @@ Mixes
 - Metal + gravity, Magnetic traps: discs that pull foes in, snap shut and crack their armour.
 
 Main magic: right click, E and Q
-- Arcane: Resonance bolt, Sigil cascade, Arcane convergence.
+- Arcane: Resonance bolt, Sigil cascade, Arcane convergence (a beam of arcane from the sky that burns for about two seconds).
 - Shield: Aegis bash, Thorns flare (stronger the more your plates soaked up), Bastion slam.
 - Life: Vitality siphon, Wither bloom, Cycle of renewal. All hurt gloam moths and the Snuffer 50% more.
 - Time: Chrono lance, Stasis fracture (press E again to end it early), Hourglass collapse.
@@ -160,3 +161,8 @@ STREAMS AND STAFF UPDATE
 - Fire with F is a flame from the staff, water a stream that bends, follows the aim and splashes. Hold F to keep them going, up to 6 seconds. The first 0.7 seconds are in the price of the spell, then it takes 7 focus a second, and 2 more for every further element.
 - The elements of a mix no longer float round the mage. They lock onto the staff as glowing bands, and its head takes the colour of the mix.
 - Keep a flame on the same grass or tree for 3.5 seconds and it catches fire. It burns for 3 seconds and does not spread. Grass is left bare, trees fall. Water and ice put it out. Hot air over burning grass lifts you: jump in and hold Space.
+- Gravity: press E again in the air after Uplift to slam down. It hits everything around the landing, harder from higher up, and takes half off the damage of the fall.
+- Metal's ultimate is one great anvil from the sky (was: Rain of blades).
+- The staff slam from the air no longer saves the mage from the damage of a fall.
+- Sprinting slides less: a sharp turn drifts about 0.7 metres instead of 1.7. The grip is the number 28 (and 34 for braking) in heroStep in src.html; lower slides more.
+- Sound alone with F is a sonic boom from the hand: one blast that throws and stuns everything ahead (was: a held mist).
