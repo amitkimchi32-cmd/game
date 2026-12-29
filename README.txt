@@ -43,7 +43,7 @@ Fighting, aiming and Blender update
 - All 17 elements can be your main magic, each with its own right click, E and Q.
 - Staff: four hits in a row, a lunge while running, and a plunge from the air. Click early and the next hit is remembered.
 - Spells tab: drag keys to swap them, or click one and then the other. Click the same one again to let go.
-- blender/mage.blend holds the mage, the staff and every move: idle, walk, run, 76 casts, the held beam and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
+- blender/mage.blend holds the mage, the staff and every move: idle, walk, jog, run, 76 casts, the held beam and six staff moves. It needs Blender 5.2 or newer (free, blender.org).
   1. Open mage.blend. In the Dope Sheet, switch it to Action Editor and pick a move, such as attack1.
   2. Click the rig, go to Pose Mode, pick a frame, move (G) or turn (R) a control, press I to save that pose on the frame.
   3. The markers named hit0, hit1 are when the blow lands or the spell leaves, and end is where the move stops. Keep the names of the moves.
@@ -58,6 +58,9 @@ Movement and keys update
 - A spell now leaves the staff when the move releases it, not when the key goes down.
 - Keys: E spell, Q ultimate, R talk/open/light, V or middle click lock on.
 - Four element keys (1 to 4). T takes the last element out of the mix, hold T to empty it, hold a number to take that element out.
+- Walking, jogging and sprinting come from recordings of real people: the free motion capture library of Carnegie Mellon University (mocap.cs.cmu.edu, recordings 16_47, 35_18 and 104_37), created with funding from NSF EIA-0196217, in the .bvh version by Bruce Hahne. See blender/mocap/READMEFIRST.txt.
+- blender/mocap/strides.py fits them to the mage and saves strides.json. moves_more.py turns that into the moves walk, jog and run in mage.blend, where they can be changed like any other move. They hold 40 frames for one stride, so in Blender they play slower than in the game.
+- The game mixes the three by speed: a jog is the normal pace, Shift sprints, and the walk shows on steep slopes and when starting and stopping.
 - blender/moves_more.py holds the walk and run, and blender/casts.py the casts, that make_file.py puts in a new mage.blend.
 - Every element has four casts of its own: two that alternate for the basic shot (_b, _c), one for E (_e) and one for the ultimate (_v). Moves starting with x_ are for mixed spells.
 - tools/blender/fist.py makes the closed right hand from the closed left one.

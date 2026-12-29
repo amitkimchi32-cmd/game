@@ -2,30 +2,38 @@
 import math
 rx=lambda a:eu((a,0,0))
 # ---- loops. One loop is two steps: foot 0 lands on frame 0, foot 1 halfway. The game runs them by distance walked, so feet do not slide
-def gait(n,N,foot,xs,frames):
-    a=begin(n,dict(loop=0,end=N));grip_with(False,0);half=N//2
-    for i in(0,1):
-        for f,z,y,p in foot:
-            for q in {(f+i*half)%N}|({N} if (f+i*half)%N==0 else set()):
-                setloc('FOOT%d'%i,(xs*(1-2*i),y,z),q);setrot('FOOT%d'%i,rx(p),q)
-    for f,o in frames:staff(f,*o['staff']);free(f,o['free']);k=o['body'];setloc('b',k['hips'],f);setrot('b',eu(k['b']),f);setrot('torso',eu(k['t']),f);setrot('head',eu(k['h']),f)
+# They are recordings of real people: mocap/strides.py fits them to the mage and evens them out. Here they become ordinary
+# key frames, and the arm with the staff is posed by hand, because the recorded people carried nothing
+STR=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/mocap/strides.json'));C,Sn=math.cos,math.sin
+def stride(n,carry):
+    c=STR[n];N=c['n'];a=begin(n,dict(loop=0,end=N));a['stride']=c['stride'];grip_with(False,0);mt=lambda m:M([list(r) for r in m])
+    A1=sum((V(p) for p in c['H1']),V((0,0,0)))/N
+    for f in range(N+1):
+        i=f%N;q=lambda k:Q((c[k][i][3],*c[k][i][:3]));Bw,Tw=mt(c['bw'][i]),mt(c['tw'][i]);hp=V((0,1,0))+V(c['hips'][i])
+        setloc('b',c['hips'][i],f);setrot('b',q('b'),f);setrot('torso',q('t'),f);setrot('head',q('h'),f)
+        for k in'01':
+            setloc('FOOT'+k,V(c['F'+k][i])-V(J['F'+k]),f);setrot('FOOT'+k,q('R'+k),f)
+            kn=V(c['K'+k][i]);an=V(c['F'+k][i]);h=hp+Bw@(V(J['L'+k])-V((0,1,0)));m=(h+an)/2;d=kn-m;d-=d.project(an-h);d=(d.normalized() if d.length>.02 else V((0,0,1)));d=(d+V((0,0,.25))).normalized();to_=m+d*.9;setloc('KNEE'+k,to_-V([J['N'+k][0]+(-1,1)[int(k)]*.05,.6,1.0]),f)
+        ws=hp+Bw@V((0,.114,0));inT=lambda p:Tw.transposed()@(V(p)-ws)+V((0,1.114,0))          # the chest's own space
+        free(f,inT(c['H0'][i]))
+        sh,el,wr=(V(c[k][i]) for k in('A0','E0','H0'));m=(sh+wr)/2;d=el-m;d-=d.project(wr-sh);d=d.normalized() if d.length>.015 else V((0,0,-1));setloc('ELBOW0',inT(m+d*.8)-V((-.75,.75,-.55)),f)
+        hand,dr=carry(f/N*math.tau,V(c['H1'][i])-A1,A1,c);staff(f,V((0,1,0))+Bw.transposed()@(hand-hp),Bw.transposed()@dr)
     loop(a)
-    for c in curves(a):                       # a foot on the ground moves back evenly
-        if 'FOOT' in c.data_path and 'location' in c.data_path:
-            i=int(c.data_path.split('FOOT')[1][0]);st=[f for f,z,y,p in foot if z is not None][:CONTACT[n]]
-            for k in c.keyframe_points:
-                if (round(k.co[0])-i*half)%N in st[:-1]:k.interpolation='LINEAR'
-CONTACT=dict(walk=5,run=4)
-Z=lambda z0,s,f:z0-s*f
-w=lambda f:Z(.36,.05125,f);r=lambda f:Z(.30,.1205,f)
-cyc=lambda N,fn:[(f,fn(f/N*math.tau)) for f in range(0,N+1,N//8)]
-C,Sn=math.cos,math.sin
-gait('walk',32,[(0,w(0),.02,-.3),(2,w(2),0,0),(8,w(8),0,0),(12,w(12),.015,.12),(16,w(16),.11,.6),(20,-.31,.19,.72),(24,.04,.14,.25),(28,.32,.075,-.2)],.025,
- cyc(32,lambda p:dict(staff=((.31,1.09+.03*C(p),.17+.13*C(p)),(.02,1,.1-.16*C(p))),free=(-.26+.03*C(p),1.0+.035*C(2*p)-.03*C(p),.12-.2*C(p)),
-  body=dict(hips=(-.012*Sn(p),-.06-.022*C(2*p-.6),0),b=(.05,.15*C(p),-.045*Sn(p)),t=(.05,-.3*C(p),.05*Sn(p)),h=(-.07,.15*C(p),-.01*Sn(p))))))
-gait('run',24,[(0,r(0),.015,-.1),(2,r(2),0,0),(5,r(5),.035,.28),(7,r(7),.14,.85),(10,-.55,.36,1.3),(12,-.27,.41,1.15),(17,.36,.25,.2),(21,.46,.1,-.2)],.05,
- cyc(24,lambda p:dict(staff=((.31,1.0+.06*C(p),.13+.2*C(p)),(-.04,.34-.16*C(p),1)),free=(-.2-.07*C(p),1.12-.09*C(p),.14-.24*C(p)),
-  body=dict(hips=(-.01*Sn(p),-.07-.04*C(2*(p-.9)),.02),b=(.2,.2*C(p),-.05*Sn(p)),t=(.1,-.48*C(p),.05*Sn(p)),h=(-.22,.26*C(p),0)))))
+def with_stick(p,d,mid,c):
+    # walking: the staff is a walking stick. It is set down with the right foot, stays put while the body passes, then swings ahead
+    u=(p/math.tau)%1;s=c['stride']/1.12;on=.56;z0=.42
+    if u<on:tz,ty=z0-s*u,0
+    else:
+        k=(u-on)/(1-on);e=k*k*(3-2*k);z1=z0-s*on;v=s*(1-on);tz=z1+(z0-z1)*e-v*(k*(1-k)*(1-2*k));ty=.13*Sn(k*math.pi)
+    hz=.17+.12*C(p-.35);dz=tz-hz;L=1.02;hy=ty+.02+math.sqrt(L*L-dz*dz-.0009);hand=V((.31,hy,hz));return hand,(hand-V((.34,ty+.02,tz))).normalized()
+def trail(lift,swing,pitch,out,ahead):
+    # running: the staff is carried level at the side, like a spear. The arm still pumps, but less, and the staff stays steady
+    def f(p,d,mid,c):
+        h=c['hips'][0];return V((out,lift+d.y*.55,ahead+d.z*swing)),V((.05,pitch+d.z*.35,1)).normalized()
+    return f
+stride('walk',with_stick)
+stride('jog',trail(.93,.75,.16,.33,.1))
+stride('run',trail(.96,.62,.1,.34,.08))
 # standing: slow breathing, weight on one leg
 a=begin('idle',dict(loop=0,end=96));grip_with(False,0)
 for f in range(0,97,16):
