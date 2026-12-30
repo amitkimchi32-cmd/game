@@ -1502,13 +1502,17 @@ function wear(h,o,up,low,keep){MB.forEach((n,i)=>{const w=LOWER.has(n)?low:up;if
 const onFeet=()=>P.on&&!P.climb&&!(P.cw>.3)&&!P.swim&&!P.glide&&P.roll<=0&&!P.dead;
 // how much of standing, jogging and sprinting is in a speed (walking is what is left), and how much ground one stride covers at that speed
 const gaitMix=s=>[sm(.05,1.1,s),sm(1.5,2.6,s),sm(3.1,6.4,s)],strideAt=s=>{const[k,j,r]=gaitMix(s);return lerp(lerp(mv('walk').stride*lerp(.55,1,k),mv('jog').stride,j),mv('run').stride*max(1,s/8.2),r)};
-// a sprint is run with the whole body: chest leans in and turns against the legs, the fists pump from hip to chin, the staff arm too. Added to the recorded run, seen well from behind.
-// Hips and head stay calm, so it does not waddle. All in radians; c is 1 when the right hand is ahead
-const DRIVE={at:.39,lean:.11,nod:.06,turn:.21,roll:.10,arm:.24,bend:.55,open:.10,arm1:.34,bend1:.42,calm:.85},dQ=[0,1,2,3,4,5].map(()=>new THREE.Quaternion()),dE=new THREE.Euler();
-function driveRun(h,w,f){const D=DRIVE,c=cos((f-D.at)*2*PI),c2=cos((f-D.at)*4*PI-.6),T=h.torso.quaternion,[t0,h0,q,a]=dQ,A0=h.A[0],A1=h.A[1],E0=h.E[0],E1=h.E[1],hand=o=>o.copy(T).multiply(A1.quaternion).multiply(E1.quaternion).multiply(h.H[1].quaternion);t0.copy(T);hand(h0);
+// a sprint is run with the whole body: chest leans in and turns against the legs, the arms pump. Hips and head stay calm, so it does not waddle.
+// The arms follow the mean (swing a tenth wider) of nine recorded runners (CMU 09_01 16_55 104_37 104_48 104_53 104_54 127_07 141_01 143_01), 12 moments of a stride from "this hand furthest ahead":
+// swing = upper arm from straight down (minus is back), elbow = bend, in = how far the forearm points across the body. The staff arm swings less and straighter. Degrees; lean, nod, turn, roll in radians
+const DRIVE={at:.39,lean:.11,nod:.04,turn:.07,roll:.015,calm:.85,out:[17,21],swing:[-2,-9,-22,-36,-53,-69,-79,-74,-55,-34,-14,-4],elbow:[110,107,96,83,75,76,80,83,82,81,87,99],in:[.34,.34,.22,.06,-.08,-.16,-.18,-.17,-.1,.03,.18,.3],staff:{swing:.68,add:4,elbow:.62,in:.3}},dQ=[0,1,2,3,4,5,6].map(()=>new THREE.Quaternion()),dE=new THREE.Euler(),dV=[0,1,2].map(()=>new THREE.Vector3());
+const beat=(a,t)=>{const n=a.length,x=((t%1)+1)%1*n,i=x|0,u=x-i,A=a[(i+n-1)%n],B=a[i],C=a[(i+1)%n],E=a[(i+2)%n];return B+.5*u*(C-A+u*(2*A-5*B+4*C-E+u*(3*(B-C)+E-A)))};
+// turn bone o (its parent stands as pq) so that its child points along v, by the shortest way
+function aimBone(o,pq,child,v,w){const q=dQ[4],r=dQ[5];q.copy(pq).multiply(o.quaternion);dV[1].copy(child.position).normalize().applyQuaternion(q);r.setFromUnitVectors(dV[1],v).multiply(q);q.copy(pq).conjugate().multiply(r);o.quaternion.slerp(q,w)}
+function driveRun(h,w,f){const D=DRIVE,c=cos((f-D.at)*2*PI),c2=cos((f-D.at)*4*PI-.6),T=h.torso.quaternion,[t0,h0,q,a,,,tw]=dQ,hand=o=>o.copy(T).multiply(h.A[1].quaternion).multiply(h.E[1].quaternion).multiply(h.H[1].quaternion);t0.copy(T);hand(h0);
  T.premultiply(q.setFromEuler(dE.set((D.lean+D.nod*c2)*w,D.turn*c*w,D.roll*c*w)));a.copy(T).conjugate().multiply(t0).multiply(h.head.quaternion);h.head.quaternion.slerp(a,D.calm);
- A0.quaternion.premultiply(q.setFromEuler(dE.set(-D.arm*c*w,0,D.open*w)));E0.quaternion.multiply(q.setFromEuler(dE.set(-D.bend*(c*.6+.25)*w,0,0)));
- A1.quaternion.premultiply(q.setFromEuler(dE.set(D.arm1*c*w,0,0)));E1.quaternion.multiply(q.setFromEuler(dE.set(-D.bend1*(.35-c*.65)*w,0,0)));
+ for(const i of[0,1]){const t=f-D.at+i*.5,k=i?D.staff:null,g=h.A[i].position.x<0?-1:1,R=PI/180,sw=(beat(D.swing,t)*(k?k.swing:1)+(k?k.add:0))*R,o=D.out[i]*R,e=sw+beat(D.elbow,t)*(k?k.elbow:1)*R,n=beat(D.in,t)*(k?k.in:1),m=Math.sqrt(1-n*n),v=dV[0];tw.copy(h.b.quaternion).multiply(T);
+  aimBone(h.A[i],tw,h.E[i],v.set(sin(o)*g,-cos(sw)*cos(o),sin(sw)*cos(o)),w);tw.multiply(h.A[i].quaternion);aimBone(h.E[i],tw,h.H[i],v.set(-n*g,-cos(e)*m,sin(e)*m),w)}
  // the staff follows the arm only a little, so it stays level
  hand(a).conjugate().multiply(h0).multiply(h.staff.quaternion);h.staff.quaternion.slerp(a,.75)}
 function goPose(h,dt){if(P.cw>.3||P.climb||P.swim||P.glide||P.roll>0||P.dead)P.lw=0;else P.lw=P.rf>0&&P.on?1:P.jw>=1?+P.on:cl((P.lw||0)+(P.on||P.lw&&!(P.cw>0)?dt*12:-dt*12));if(!P.lw)return;const s=P.gs||0,[k,j,r]=gaitMix(s),f=h.ph/(PI*2);clipAt('idle',time*30,cA);if(k>0){if(j<1)clipAt('walk',f*mv('walk').n,cB);if(j>0){clipAt('jog',f*mv('jog').n,cC);if(r>0)blend(cC,clipAt('run',f*mv('run').n,cR),r);if(j<1)blend(cB,cC,j);else cB.set(cC)}blend(cA,cB,k)}if(P.cr>0){clipAt('crouch',time*30,cB);const w=sm(.05,.8,s);if(w>0)blend(cB,clipAt('sneak',f*mv('sneak').n,cC),w);blend(cA,cB,sm(0,1,P.cr))}wear(h,cA,P.lw,P.lw);if(r>0&&!(P.cr>0))driveRun(h,r*P.lw,f);if(P.cr>0)h.E[0].rotateY(.75*sm(0,1,P.cr)*P.lw)}

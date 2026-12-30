@@ -67,7 +67,7 @@ Movement and keys update
 - The four staff strikes are recordings too: 02_07 (swordplay) for attack1 and attack2, 124_07 (baseball swing) for attack3, 79_01 (chopping wood) for attack4. leaps.py corrects the path of the staff, and moves_more.py puts both hands on it.
 - Swimming is a real swimmer from the same library: breaststroke 126_04 at an easy pace, front crawl 126_10 with Shift. Standing still in the water he treads it. The staff hangs across the back. swimPose() in src.html plays it.
 - The strike in the air (Space, then the staff) and the kneeling staff slam of gravity are key poses in tools/mage_keys.py. tools/mage_moves.py puts them and the swimming into people/moves.json. The strike works from every jump, and the staff comes down as the feet do.
-- The sprint gets a layer on top of the recordings: the chest leans in and turns against the legs, the fists pump, the staff arm too. The numbers are DRIVE in src.html. Hips and head stay calm.
+- The sprint gets a layer on top of the recordings (driveRun): the chest leans in and turns against the legs, and both arms follow the average of nine recorded runners, on every body. The numbers are DRIVE in src.html. Hips and head stay calm.
 - In strikes and spells the knees point where the feet point: kneesRight() in src.html. Moves that reach down past a knee open it a little (KNEE.give).
 - The game mixes walk, jog and run by speed: a jog is the normal pace, Shift sprints, and the walk shows on steep slopes and when starting and stopping.
 - blender/moves_more.py holds the walk and run, and blender/casts.py the casts, that make_file.py puts in a new mage.blend.
