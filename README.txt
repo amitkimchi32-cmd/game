@@ -201,5 +201,20 @@ LIVING WORLD UPDATE
 WARRIOR RULES UPDATE
 - Bramwen and Isk are real warriors now, with health and levels. One follows you at a time; talk to the one who waits to swap. An old save with both keeps the one who joined last at your side.
 - Foes can see, chase, hit and shoot the warrior, and choose between the two of you. The warrior fights by themselves, always at full strength, and steps out of marked boss attacks. You still do most of the damage.
-- At 0 health the warrior sits out for 10 seconds, for now. Healing magic, shields and lamps help them too; your own spells never hurt them. (This replaces the older note that companions have no health.)
+- Healing magic, shields and lamps help them too; your own spells never hurt them. (This replaces the older note that companions have no health.)
 - All numbers are in WAR in src.html. Without a warrior every fight is exactly as before.
+
+FALLING AND REVIVING UPDATE
+- At 0 health your warrior goes down for 60 seconds, shown in a ring above the body. An arrow at the edge of the screen and a sound tell you where they are when you cannot see them. The seconds stop in menus and talks, and they are kept in the save.
+- Hold R beside the body to revive. A hit interrupts it. Your main magic decides the kind:
+  Restore (life, water, nature, light): 5 seconds, back with 50% health instead of 30%.
+  Shock (lightning, fire, sound, arcane): 3 seconds, and enemies near are thrown back.
+  Protect (shield, stone, metal, ice): 5 seconds, back with a barrier of 40% of their health.
+  Control (time, gravity, wind, shadow, poison): 5 seconds, enemies near are slowed meanwhile.
+- When the time runs out the warrior is dead for good, and that is saved at once. A grave stays there; R reads it. The next warrior who follows you will speak of them. The story and the ending work without them.
+- A new game brings everyone back. In Test mode a dead warrior comes back after 10 seconds or at the next rest.
+- It stays fair: only an enemy's hit can bring a warrior down, never a fall, water, your own magic or being stuck. One hit from above half health leaves 1. A body always lies on ground you can reach. If you are more than 30 metres away the warrior cannot be hurt and comes back to you.
+- Travelling by the map while your warrior is down means leaving them to die; the game asks first. Resting at a lamp helps only if the body lies within 12 metres of it.
+- If you die while your warrior is down, both wake at the lamp, the warrior with 15% health. To let the 60 seconds go on instead, set mageDeath to 'timer' in WAR.rules in src.html.
+- Below 30% health the warrior calls out once in a fight and keeps fighting. What each one does is whenHurt in WAR, and WHENHURT.
+- All numbers are in WAR.fall and WAR.rules, all lines in WARSAY. WARMOVE is the one place for a warrior's own moves for lying, getting up and dying; without one they use a simple lying pose.
