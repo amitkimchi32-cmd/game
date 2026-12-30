@@ -1,4 +1,4 @@
-# Makes stylized low-poly weapons and saves each one as its own .glb file: sword, bow, arrow, mage staff and starter staff.
+# Makes stylized low-poly weapons and saves each one as its own .glb file: sword, bow, arrow, mage staff, starter staff and axe.
 #   blender -b -P tools/blender/weapons.py -- [output folder] [--preview picture.png]
 #   python tools/blender/weapons.py [output folder] [--preview picture.png]       (with pip install bpy)
 # Sizes are metres. The origin (0,0,0) of every weapon is where the hand holds it. In Blender the weapons point up (+Z) and
@@ -18,7 +18,8 @@ MATS=dict(
     steel=('9aa6b4',1,.34,0),edge=('e2e9f0',1,.2,0),iron=('4d535c',1,.5,0),gold=('d9a441',1,.32,0),
     wood=('7a4a26',0,.75,0),wood_dark=('4a2b17',0,.8,0),wood_light=('b98a55',0,.7,0),leather=('3c2218',0,.85,0),
     string=('e6dcc0',0,.9,0),feather=('b8322a',0,.9,0),feather_pale=('efe6d2',0,.9,0),ruby=('c0182c',0,.15,0),crystal=('4fc3ff',0,.12,2.5),
-    branch=('8c6a45',0,.85,0),branch_cut=('cfae7c',0,.8,0),cord=('b39a6b',0,.95,0),cloth=('5d6b4a',0,.95,0),rough_stone=('7f9db0',0,.45,.25))
+    branch=('8c6a45',0,.85,0),branch_cut=('cfae7c',0,.8,0),cord=('b39a6b',0,.95,0),cloth=('5d6b4a',0,.95,0),rough_stone=('7f9db0',0,.45,.25),
+    wood_ash=('5f422b',0,.75,0),wood_worn=('86643f',0,.6,0),steel_dark=('7d8894',1,.45,0),leather_pale=('5a3a26',0,.8,0))
 def linear(h):
     c=[int(h[i:i+2],16)/255 for i in(0,2,4)];return[x/12.92 if x<=.04045 else((x+.055)/1.055)**2.4 for x in c]+[1]
 def material(n):
@@ -161,6 +162,40 @@ def starter_staff():
     w.tube([(.016,.004,.162),(.030,.010,.150),(.031,.012,.128)],[(.0085,.0020),(.0100,.0020),(.0065,.0016)],'cloth',side=y,box=True)          # the loose end of the rag
     return w.done()
 
+def axe():
+    # the dwarf's bearded axe, for one hand or two. The edge looks towards -Y (towards +Z in the .glb). Straight from 21 cm below to 8 cm above the grip, where the hands hold it
+    w=Weapon('axe');C=.345
+    H=lambda z:V((0,.010*math.sin(max(0,z-.08)/.32*math.pi) if z>.08 else .012*min(0,z+.17)/.05*-1,z))          # a slight bend above the hand, a hook at the foot
+    zs=[-.222,-.200,-.165,-.09,0,.08,.14,.21,.28,.40]
+    w.tube([H(z) for z in zs],[(.0150,.0205),(.0165,.0225),(.0150,.0190),(.0145,.0178),(.0145,.0178),(.0142,.0178),(.0140,.0180),(.0138,.0182),(.0140,.0185),(.0135,.0180)],lambda r,k:'wood_worn' if r in(5,6) and k%3==1 else 'wood_ash',sides=8,turn=math.pi/8)
+    w.tube([H(-.236),H(-.229),H(-.206),H(-.201)],[(.0130,.0185),(.0185,.0245),(.0190,.0250),(.0165,.0225)],'iron',sides=8,turn=math.pi/8)          # iron foot
+    # leather wound where the hand holds, a second, shorter one for the other hand
+    for a,b,n in((-.058,.058,7),(-.182,-.082,6)):
+        h=(b-a)/n
+        for i in range(n):w.tube([H(a+i*h),H(a+(i+.5)*h),H(a+(i+.97)*h)],[(.0158,.0192),(.0176,.0212),(.0158,.0192)],'leather_pale' if (a<-.1 and i==4) or (a>-.1 and i==5) else 'leather',sides=8,turn=math.pi/8)
+    w.tube([V((.0165,.004,-.060)),V((.0205,.006,-.072)),V((.0195,.005,-.094))],[(.0065,.0016),(.0075,.0018),(.0045,.0014)],'leather',side=V((0,1,0)),box=True)          # loose end of the strip
+    # the head: a socket round the handle with a square back, then the blade. P(u,v): u from the handle to the edge, v from the top corner to the beard
+    top=[(.020,.046),(.045,.041),(.080,.046),(.112,.062),(.128,.072),(.142,.082)]
+    low=[(.020,-.040),(.045,-.034),(.074,-.041),(.101,-.080),(.114,-.112),(.130,-.132)]
+    thick=[.0215,.0120,.0076,.0062,.0052,.0006];mid=[.020,.045,.077,.112,.1290,.1560];N=7
+    nick={2:.0022,5:.0015}          # two small notches in the edge
+    def ring(i):
+        a,b=top[i],low[i];p=[]
+        for k in range(N):
+            v=k/(N-1);q=4*v*(1-v);d=a[0]*(1-v)+b[0]*v;d+=(mid[i]-(a[0]+b[0])/2)*q-(nick.get(k,0) if i==5 else 0);z=a[1]*(1-v)+b[1]*v;p.append((d,z,thick[i]*(.72 if k in(0,N-1) and i<5 else 1)))
+        return [V((t,-d,C+z)) for d,z,t in p]+[V((-t,-d,C+z)) for d,z,t in p[::-1]]
+    def paint(r,k):
+        if r==4:return'edge'
+        if r==0:return'iron'
+        return'steel_dark' if (r,k) in((2,4),(3,9),(1,1)) else'steel'
+    w.loft([ring(i) for i in range(6)],paint)
+    w.loft([[V((x*a,y,C+z*b)) for x,z in((.75,1),(1,.75),(1,-.75),(.75,-1),(-.75,-1),(-1,-.75),(-1,.75),(-.75,1))] for y,a,b in((-.026,.0215,.043),(0,.0245,.046),(.024,.0215,.043),(.034,.0165,.032),(.058,.0170,.031),(.063,.0140,.027))],lambda r,k:'steel_dark' if r==4 else'iron')
+    w.tube([H(.392),H(.402),H(.409)],[(.0145,.0195),(.0150,.0200),(.0110,.0150)],'wood_ash',sides=8,turn=math.pi/8);w.tube([V((0,0,.400)),V((0,0,.412))],[(.0030,.0130),(.0025,.0120)],'iron',side=V((1,0,0)),box=True)          # the end of the handle and its wedge
+    for s in(-1,1):          # iron straps down both sides, with rivets
+        w.tube([V((s*.0150,.004,.312)),V((s*.0152,.0085,.262)),V((s*.0148,.0100,.205)),V((s*.0138,.0098,.188))],[(.0082,.0024),(.0078,.0024),(.0080,.0024),(.0030,.0016)],'iron',side=V((0,1,0)),box=True)
+        for z in(.285,.222):w.loft([[V((s*.0165,.0075+.0042*math.cos(k*math.tau/6),z+.0042*math.sin(k*math.tau/6))) for k in range(6)],[V((s*.0192,.0075+.0024*math.cos(k*math.tau/6),z+.0024*math.sin(k*math.tau/6))) for k in range(6)]],'steel')
+    return w.done()
+
 def export(o):
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
     f=os.path.join(OUT,o.name+'.glb');bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_animations=False)
@@ -181,6 +216,6 @@ def preview(objs):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT,exist_ok=True)
-made=[f() for f in(sword,bow,arrow,staff,starter_staff)]
+made=[f() for f in(sword,bow,arrow,staff,starter_staff,axe)]
 for o in made:export(o)
 if PREVIEW:preview(made)

@@ -1,11 +1,11 @@
 # puts the baked people into the page: python3 build.py <folder with baked .json>
 import sys,os,json,base64,array
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';s=open(R+'src.html').read();d=''
-for n in('hero','bram','isk','maro','odile','pell'):d+='<script type="application/json" id="p-%s">'%n+json.dumps({k:v for k,v in json.load(open(sys.argv[1]+'/'+n+'.json')).items() if k!='staffM'},separators=(',',':'))+'</script>\n'
+for n in('hero','bram','isk','maro','odile','pell','dorn'):d+='<script type="application/json" id="p-%s">'%n+json.dumps({k:v for k,v in json.load(open(sys.argv[1]+'/'+n+'.json')).items() if k!='staffM'},separators=(',',':'))+'</script>\n'
 def pack(f):return base64.b64encode(array.array('h',[max(-32767,min(32767,round(x*(32767 if i<64 else 8192)))) for r in f for i,x in enumerate(r)]).tobytes()).decode()      # 16 turns and a place for each frame, as small whole numbers
 # the staff in the mage's hand is one of the models in the folder weapons. It is measured first: a staff that does not suit the mage's hands and moves stops the build
 STAFF='starter_staff'
-def staff(name):
+def staff(name,fit=True):
     import struct,math
     b=open(R+'weapons/'+name+'.glb','rb').read();n=struct.unpack('<I',b[12:16])[0];g=json.loads(b[20:20+n]);bn=b[28+n:];parts=[];glow=[]
     def read(i,code,k):
@@ -27,12 +27,14 @@ def staff(name):
         parts.append(dict(n=m['name'],c=[round(x*12.92 if x<=.0031308 else 1.055*x**(1/2.4)-.055,4) for x in r.get('baseColorFactor',[1,1,1,1])[:3]]      # the game keeps its colours as they are on the screen
             ,m=r.get('metallicFactor',1),r=round(r.get('roughnessFactor',1),3),e=round(e,3),
             p=base64.b64encode(array.array('h',[round(x/2.5*32767) for p in P for x in p]).tobytes()).decode(),q=base64.b64encode(array.array('b',[round(x*127) for p in N for x in p]).tobytes()).decode(),i=base64.b64encode(array.array('H',I).tobytes()).decode()))
+    if not fit:return dict(parts=parts)
     if not -1.05<=lo<=-.99:bad.add('its foot is %.2f m below the grip, and the walk sets it down at 1.02 m'%-lo)
     if not 1.15<=hi<=1.32:bad.add('its top is %.2f m above the grip, it should be 1.15 to 1.32 m'%hi)
     if not glow:bad.add('it has no glowing part, and spells leave from there')
     if bad:sys.exit('The staff '+name+' does not fit the mage: '+'; '.join(sorted(bad)))
     y=[p[1] for p in glow];print('staff',name,'fits: %.2f to %.2f m'%(lo,hi));return dict(at=[0,round((min(y)+max(y))/2,4),0],parts=parts)
 d+='<script type="application/json" id="p-staff">'+json.dumps(staff(sys.argv[3] if len(sys.argv)>3 else STAFF),separators=(',',':'))+'</script>\n'
+d+='<script type="application/json" id="p-axe">'+json.dumps(staff('axe',False),separators=(',',':'))+'</script>\n'          # the dwarf's axe
 m=json.load(open(R+'people/moves.json'))
 for q in m.values():q['f']=pack(q['f'])
 d+='<script type="application/json" id="p-moves">'+json.dumps(m,separators=(',',':'))+'</script>\n'

@@ -177,7 +177,7 @@ STEADIER SPRINT AND FASTER STAFF UPDATE
 - The whoosh of the staff now comes with the swing, not with the click. The frame it starts on is w for each attack in FIGHT in src.html.
 
 WEAPON MODELS
-- The folder weapons holds low-poly models as separate .glb files: sword, bow, arrow, mage_staff and starter_staff (a plain branch with a rough stone). The origin is where the hand holds each one. The mage carries starter_staff; the others are not used in the game yet.
+- The folder weapons holds low-poly models as separate .glb files: sword, bow, arrow, axe, mage_staff and starter_staff (a plain branch with a rough stone). The origin is where the hand holds each one. The mage carries starter_staff; the others are not used in the game yet.
 - tools/blender/weapons.py makes them: blender -b -P tools/blender/weapons.py (add -- --preview picture.png for a picture).
 
 SLOWER FOCUS UPDATE
@@ -187,3 +187,7 @@ STARTER STAFF UPDATE
 - The mage now carries weapons/starter_staff.glb. tools/build.py puts it into the page; the name is STAFF there. The old staff is still in people/hero.json (staffM), but it is no longer put into the page.
 - STAFF SIZES. A staff for the mage must have: its foot 1.02 m below the grip and its top 1.15 to 1.32 m above it; a straight shaft no more than 2.7 cm from the middle line between 66 cm below and 6 cm above the grip, where the hands hold it; no more than 4.1 cm between 38 and 96 cm above the grip, where the bands of the elements sit; nothing more than 13 cm to the side; and one glowing part, where the spells leave. build.py measures this and stops with the reason if a staff does not fit. mage_staff fits too.
 - Standing and walking, the hand holds the staff 6 cm higher (SLIDE in src.html, REST in blender/moves_more.py). The elbow bends now, and the wrist hardly does: 15 degrees or less instead of 51. In every other one-handed hold the staff may lie a little aslant in the palm.
+
+DORN THE DWARF (NOT IN THE STORY YET)
+- people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. Both are in the page, but nobody meets him yet: his own moves, the fighting and the orders come in the next updates.
+- He is made from MakeHuman's CC0 body with tools/blender/dorn1.py to dorn4.py, run in that order in one work folder. tools/build.py puts him and the axe into the page.

@@ -7,3 +7,8 @@ CAST=dict(
  odile=dict(sex='female',age={'young':.85,'old':.15},eth=dict(caucasian=1.),h=1.72,skin='#d9a88a',hc='#7a3a24',hair='bob',wave=.003,freckle=1,skirt=.5,feat={'head/head-oval':.4,'nose/nose-hump-incr':.3}),
  pell=dict(sex='male',age={'child':.75,'young':.25},eth=dict(african=.75,caucasian=.25),h=1.38,skin='#79492f',hc='#1d1517',hair='short',skirt=.36),
  isk=dict(sex='male',age={'young':1},eth=dict(caucasian=1.),h=1.72,heron=1,skirt=.5,skin='#dfe7ea',hc='#2b3d5c'))
+# the dwarf. tools/blender/dorn1.py to dorn3.py make him, not people.py
+DORN=dict(age={'young':.40,'old':.60},eth=dict(caucasian=1.),h=1.38,muscle=.8,weight=.45,leg=.74,arm=.84,head=.07,skin='#c1845f',lip=[.93,.76,.70],hc='#8f3f1c',brow='#8a4020',old=.35,browT=1.25,
+ feat={'armslegs/upperlegs-height-decr':1.,'armslegs/lowerlegs-height-decr':1.,'stomach/stomach-pregnant-incr':.12,'neck/neck-scale-vert-decr':.6,'neck/neck-scale-horiz-incr':.5,'neck/neck-scale-depth-incr':.4,'torso/torso-scale-depth-incr':.6,'torso/torso-scale-horiz-incr':.25,
+  'head/head-square':.5,'head/head-fat-incr':.25,'nose/nose-scale-horiz-incr':.8,'nose/nose-volume-incr':.9,'nose/nose-hump-incr':.5,'nose/nose-point-width-incr':.6,'cheek/*-cheek-bones-incr':.7,'cheek/*-cheek-volume-incr':.5,'chin/chin-width-incr':.7,'chin/chin-prominent-incr':.4,
+  'forehead/forehead-nubian-incr':.25,'eyes/*-eye-scale-incr':.2,'ears/*-ear-scale-incr':.4,'expression/units/caucasian/mouth-corner-puller':.65,'expression/units/caucasian/eye-left-slit':0,'expression/units/caucasian/eye-right-slit':0,'eyebrows/eyebrows-trans-down':.2,'eyebrows/eyebrows-angle-down':.5,'eyes/*-eye-height2-incr':.25,'forehead/forehead-scale-vert-decr':.55,'eyes/*-eye-bag-incr':.5})
