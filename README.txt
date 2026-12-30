@@ -157,7 +157,6 @@ Main magic: right click, E and Q
 - Life: Vitality siphon, Wither bloom, Cycle of renewal. All hurt gloam moths and the Snuffer 50% more.
 - Time: Chrono lance, Stasis fracture (press E again to end it early), Hourglass collapse.
 - Bastion slam and Cycle of renewal: tap Q for around you, hold it to aim.
-- Companions have no health in this version, so healing always goes to you.
 
 Also fixed: about one foe in five was invisible and could not be knocked back.
 
@@ -177,7 +176,7 @@ STEADIER SPRINT AND FASTER STAFF UPDATE
 - The whoosh of the staff now comes with the swing, not with the click. The frame it starts on is w for each attack in FIGHT in src.html.
 
 WEAPON MODELS
-- The folder weapons holds low-poly models as separate .glb files: sword, bow, arrow, axe, mage_staff and starter_staff (a plain branch with a rough stone). The origin is where the hand holds each one. The mage carries starter_staff; the others are not used in the game yet.
+- The folder weapons holds low-poly models as separate .glb files: sword, bow, arrow, axe, mage_staff and starter_staff (a plain branch with a rough stone). The origin is where the hand holds each one. The mage carries starter_staff, Dorn the axe, and Isk the bow and the arrow. The sword and mage_staff are not used in the game yet.
 - tools/blender/weapons.py makes them: blender -b -P tools/blender/weapons.py (add -- --preview picture.png for a picture).
 
 SLOWER FOCUS UPDATE
@@ -195,13 +194,13 @@ DORN THE DWARF
 
 LIVING WORLD UPDATE
 - Bramwen and Isk no longer stand still while they wait for you. Bramwen stays near her new straw hives and tends them. Isk walks widely along the cliff, looks out and draws maps. They turn to you when you come near and stop to talk.
-- The map shows both with a green dot, where they are now.
+- The map shows every warrior who waits at home, Dorn too, with a green dot, where they are now.
 - Where each lives, how far and how fast they walk and what they do there is HOME in src.html. The movement is roam() and roamPose().
 
 WARRIOR RULES UPDATE
-- Bramwen and Isk are real warriors now, with health and levels. One follows you at a time; talk to the one who waits to swap. An old save with both keeps the one who joined last at your side.
+- Bramwen, Isk and Dorn are real warriors, with health and levels. One follows you at a time; talk to the one who waits to swap. An old save with both keeps the one who joined last at your side.
 - Foes can see, chase, hit and shoot the warrior, and choose between the two of you. The warrior fights by themselves, always at full strength, and steps out of marked boss attacks. You still do most of the damage.
-- Healing magic, shields and lamps help them too; your own spells never hurt them. (This replaces the older note that companions have no health.)
+- Healing magic, shields and lamps help them too; your own spells never hurt them.
 - All numbers are in WAR in src.html. Without a warrior every fight is exactly as before.
 
 FALLING AND REVIVING UPDATE
@@ -226,6 +225,10 @@ ORDERS UPDATE
 - The mage calls every order. There are no sounds yet: put decoded sounds into VOICE as name_dorn, name_bram, name_isk and order_charge, order_taunt, order_hold, order_guard, order_back, a list of two or three each. A missing sound changes nothing.
 - The frame above your own bars shows the warrior's name, level, health and order.
 - Orders change where a warrior stands and whom they attack, never how hard they hit. Their numbers are in WAR (hold, guard, retreat); the behaviour is warWill() in src.html, the keys, the wheel and the frame are the block "orders: keys, wheel, calls and the party frame".
+
+WARRIORS' SHOTS
+- Isk carries a bow: in the left hand while following you, on the back at home. Isk takes an arrow, draws and lets go at the moment the shot leaves. Bramwen sends her bees with a sweep of the arm. This is only a look; the shots and their numbers are the same. It is WARSHOT in src.html, and tools/build.py puts the bow and the arrow into the page.
+- A save with broken or missing parts about the warriors is repaired when it is loaded (warMend in src.html).
 
 MEETING THE WARRIORS
 - Every warrior follows the same rules, in this order (warRule in src.html). Their quest is done: they join, whatever your level. You are more than 2 levels below them: they refuse for now and say which level they want. They have a quest: finish it. You are 5 or more levels above them: they join at once. Otherwise: a friendly duel.
