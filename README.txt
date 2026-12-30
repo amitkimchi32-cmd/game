@@ -196,3 +196,9 @@ LIVING WORLD UPDATE
 - Bramwen and Isk no longer stand still while they wait for you. Bramwen stays near her new straw hives and tends them. Isk walks widely along the cliff, looks out and draws maps. They turn to you when you come near and stop to talk.
 - The map shows both with a green dot, where they are now.
 - Where each lives, how far and how fast they walk and what they do there is HOME in src.html. The movement is roam() and roamPose().
+
+WARRIOR RULES UPDATE
+- Bramwen and Isk are real warriors now, with health and levels. One follows you at a time; talk to the one who waits to swap. An old save with both keeps the one who joined last at your side.
+- Foes can see, chase, hit and shoot the warrior, and choose between the two of you. The warrior fights by themselves, always at full strength, and steps out of marked boss attacks. You still do most of the damage.
+- At 0 health the warrior sits out for 10 seconds, for now. Healing magic, shields and lamps help them too; your own spells never hurt them. (This replaces the older note that companions have no health.)
+- All numbers are in WAR in src.html. Without a warrior every fight is exactly as before.
