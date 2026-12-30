@@ -9,6 +9,7 @@ two=lambda d,k=1.:{**d} if k==1. else {a:b*k for a,b in d.items()}
 SL=dict(
  round={'head/head-round':.8,'head/head-fat-incr':.25,'cheek/*-cheek-volume-incr':.45},square={'head/head-square':.9,'chin/chin-bones-incr':.5},oval={'head/head-oval':.9},heart={'head/head-invertedtriangular':.8,'chin/chin-width-decr':.35},long={'head/head-rectangular':.6,'head/head-scale-vert-incr':.3},
  worn={'mouth/mouth-laugh-lines-in':.5,'eyes/*-eye-bag-incr':.6,'cheek/*-cheek-volume-decr':.6,'cheek/*-cheek-inner-decr':.4},
+ agef={'older/female':1.,'mouth/mouth-laugh-lines-in':.35,'eyes/*-eye-bag-incr':.5,'cheek/*-cheek-volume-decr':.2},agem={'older/male':1.,'mouth/mouth-laugh-lines-in':.35,'eyes/*-eye-bag-incr':.6,'cheek/*-cheek-volume-decr':.35},
  eyes=({'eyes/*-eye-scale-decr':.7,'eyes/*-eye-height2-decr':.3},{'eyes/*-eye-scale-incr':.7}),
  apart=({'eyes/*-eye-trans-in':.5},{'eyes/*-eye-trans-out':.6}),
  tilt=({'eyes/*-eye-corner2-down':.8,'eyes/*-eye-corner1-up':.2},{'eyes/*-eye-corner2-up':.8,'eyes/*-eye-corner1-down':.25}),
@@ -22,9 +23,14 @@ SL=dict(
  jaw=({'chin/chin-width-decr':.9,'chin/chin-bones-decr':.4},{'chin/chin-width-incr':.9,'chin/chin-bones-incr':.8}),
  chin=({'chin/chin-height-decr':.6,'chin/chin-prominent-decr':.4},{'chin/chin-height-incr':.6,'chin/chin-prominent-incr':.6}))
 i8=lambda e,s:b64(np.round(e/s*127).clip(-127,127).astype('i1'))
+def older(sex):
+    # how the face changes from young to old: the shape only, not where the head is or how big it is
+    d=.7*(target(f'macrodetails/caucasian-{sex}-old')-target(f'macrodetails/caucasian-{sex}-young'))+.3*(target(f'macrodetails/african-{sex}-old')-target(f'macrodetails/african-{sex}-young'))+target(f'macrodetails/universal-{sex}-old-averagemuscle-averageweight')-target(f'macrodetails/universal-{sex}-young-averagemuscle-averageweight')
+    m=np.nonzero((WG[:13380,2]>.95))[0];A=V0[m];c=A.mean(0);t=d[m].mean(0);k=((A-c)*(d[m]-t)).sum()/((A-c)**2).sum();return d-t-k*(V0-c)
 def moves(d):
     D_=np.zeros((NV,3))
     for k,q in d.items():
+        if k[:6]=='older/':D_+=q*older(k[6:]);continue
         for n in([k.replace('*','l'),k.replace('*','r')] if '*' in k else [k]):D_+=q*target(n)
     D_*=K;o={}
     for q in('skin','lash'):

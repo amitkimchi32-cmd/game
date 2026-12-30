@@ -44,6 +44,7 @@ from PIL import Image
 import io,base64
 b=io.BytesIO();Image.open(sys.argv[2]).convert('RGB').resize((768,768),3).save(b,'JPEG',quality=88);d+='<script type="application/json" id="p-bodies">'+open(R+'people/bodies.json').read()+'</script>\n'
 d+='<script type="application/json" id="p-faces">'+open(R+'people/faces.json').read()+'</script>\n'          # faces, hair and beards, made by tools/blender/faces.py
+d+='<script type="application/json" id="p-marks">'+open(R+'people/marks.json').read()+'</script>\n'          # wrinkles, freckles, scars and markings, made by tools/blender/marks.py
 d+='<script type="text/plain" id="p-eye">'+base64.b64encode(b.getvalue()).decode()+'</script>\n'
 d+='<script type="application/json" id="p-land">'+open(R+'people/land.json').read()+'</script>\n<script type="text/plain" id="p-ground">'+base64.b64encode(open(R+'people/ground.jpg','rb').read()).decode()+'</script>\n'
 d+='<script type="text/plain" id="p-fx">'+base64.b64encode(open(R+'people/fire.jpg','rb').read()).decode()+'</script>\n'
