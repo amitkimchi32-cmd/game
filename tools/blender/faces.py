@@ -152,23 +152,38 @@ for n,f in dict(short=short,swept=swept,rough=fringe,curls=curls,crest=crest,bob
     f();H[n]=pack(n)
 OUTJ['hair']=H
 # ---------- beards
-fz=hp[:,2]-EYc[2];ay=np.abs(hp[:,0]);bl=np.interp(ay,[0,.012,.022,.030,.040,.055,.066,.08,.1],[-.0215,-.0215,-.020,-.012,-.004,.006,.024,.055,.06])+lipy;front=np.interp(ay,[0,.05,.07,.09],[.0,-.02,-.065,-.085])
-beard=(hp[:,1]<bl)&(fz>front-.012)&(hp[:,1]>chin[1]-.035);mou=(hp[:,1]>lipy+.004)&(hp[:,1]<nose[1]-.006)&(ay<.030)&(fz>0)&outw
+# Where a beard grows, seen from the side: a narrow sideburn in front of the ear (which ends at z = eye - .062), a clean line down the cheek to the corner of the mouth, along the jaw, and never on the ear or behind it
+fz=hp[:,2]-EYc[2];ay=np.abs(hp[:,0]);LZ=EYc[2]-.124;LY=lipy-1.643
+def grows(p):
+    # how far inside the beard a point is, in metres; below 0 is bare skin
+    x,y,z=np.abs(p[:,0]),p[:,1]-LY,p[:,2]-LZ;cheek=np.interp(z,[.070,.0835,.0875,.095,.107,.121,.132,.141],[1.703,1.701,1.683,1.664,1.650,1.641,1.6355,1.631]);lip=np.where(z>.12,np.interp(x,[0,.012,.022,.030,.040,.050],[1.6285,1.6275,1.6275,1.632,1.640,1.70]),9);behind=np.interp(y,[1.59,1.60,1.612,1.625,1.645,1.660,1.70],[.104,.094,.084,.076,.0705,.0695,.0705])
+    return np.minimum.reduce([cheek-y,lip-y,(z-behind),y-(1.592)])
+beard=grows(hp)>0;mou=(hp[:,1]>lipy+.004)&(hp[:,1]<nose[1]-.006)&(ay<.030)&(fz>0)&outw
+_t=BT[(np.isin(BT,hd)).all(1)];_a=np.linalg.norm(np.cross(P[_t[:,1]]-P[_t[:,0]],P[_t[:,2]]-P[_t[:,0]]),axis=1);_k=rng.choice(len(_t),60000,p=_a/_a.sum());_u=rng.random((60000,2));_f=_u.sum(1)>1;_u[_f]=1-_u[_f];bp=P[_t[_k,0]]+(P[_t[_k,1]]-P[_t[_k,0]])*_u[:,:1]+(P[_t[_k,2]]-P[_t[_k,0]])*_u[:,1:];_n=NB[_t[_k]].mean(1);bm=grows(bp);_g=(bm>0)&((_n*nz(bp-cen)).sum(1)>.05);bp,bm=bp[_g],bm[_g]
+def dots(q,r,m=None):
+    o=[];l=np.empty((0,3))
+    for i,p in enumerate(q):
+        if len(o)==0 or np.linalg.norm(l-p,axis=1).min()>r:o.append(i);l=q[o]
+    return l
 print('beard',beard.sum(),'moustache',mou.sum())
 def mous(l1=.0045,l2=.008,n=10):
     for r,l,w in((.0050,l1,.0125),(.0060,l2,.011)):
         for p in spread(np.nonzero(mou)[0],r):
             s=1 if p[0]>0 else -1;trace(p,lambda q,t,s=s:np.array([s*(1.05-.95*sm(.018,.034,abs(q[0]))),-.42-1.0*sm(.015,.032,abs(q[0])),-.1]),n if abs(p[0])<.02 else max(4,n-3),.0058,l,w,every=2)
 def full(len_,chinonly=False,thick=.020,pt=.5):
-    I=np.nonzero(beard&((ay<.026)|~np.bool_(chinonly)))[0]
+    I=(np.abs(bp[:,0])<.026)|(not chinonly);Bp,Bm=bp[I],bm[I]
     def down(q,t):s=1 if q[0]>0 else -1;return np.array([-(.22*(abs(q[0])>.045)+pt*sm(chin[1]+.01,chin[1]-.04,q[1])*min(1,abs(q[0])/.02))*s,-1,.20*(q[1]>chin[1]-.02)])
     th=lambda y:.0035+thick*sm(lipy,chin[1]-.005,y)
-    for r,k,w,sh in((.0098,.45,.026,.006),(.0112,.8,.023,.010),(.0130,1.08,.020,.016)):
-        for p in spread(I,r):
+    for r,k,w,sh in((.0104,.45,.026,.006),(.0120,.8,.023,.010),(.0140,1.08,.020,.016)):
+        for p in dots(Bp[Bm>.0015],r):
+            m0=float(grows(p[None])[0]);burn=p[1]>lipy+.008 and p[2]<EYc[2]-.026
             side=sm(.030,.062,abs(p[0]));n=int(np.clip((p[1]-(chin[1]-len_*(1-.85*side)*rng.uniform(.85,1.08)))/.0085,3,24))
             if p[1]<lipy and side>.2 and p[1]<chin[1]+.012 and len_<.03:n=min(n,4)
             if side>.4:n=min(n,6)
-            trace(p,down,n,.0085,lambda t,k=k,p=p,n=n:k*(.003+(th(p[1]-t*n*.0085)-.003)*sm(0,.25,t)),w*(1.25 if len_>.03 else 1),every=2 if n<10 else 3,root=.4)
+            if burn:n=min(n,4)
+            trace(p,down,n,.0085,lambda t,k=k,p=p,n=n:k*(.003+(th(p[1]-t*n*.0085)-.003)*sm(0,.25,t)),min(w*(1.25 if len_>.03 else 1),.009+m0*1.6 if side>.15 else 1),every=1 if burn else 2 if n<10 else 3,root=.4)
+    if not chinonly:
+        for p in dots(Bp[(Bm<.0032)&(Bp[:,1]>lipy-.012)&(np.abs(Bp[:,0])>.028)],.0052):trace(p,down,4,.0062,.0022,.0075,every=1,root=.5)
 B_={}
 mous();B_['moustache']=pack('moustache',0)
 full(.012,True,.010);mous();B_['goatee']=pack('goatee',0)
@@ -177,13 +192,15 @@ full(.060,thick=.022,pt=.45);mous(.0055,.0095);B_['full']=pack('full beard',0)
 full(.150,thick=.026,pt=.55);mous(.006,.0105,12);B_['long']=pack('long beard',0)
 OUTJ['beard']=B_
 # ---------- where hair colour goes on the face map: scalp (red), stubble (green) and brows (blue)
-uv=raw(D0['parts']['skin']['u'],'<u2').reshape(-1,2)/65535.;T=raw(D0['parts']['skin']['i'],'<u2').reshape(-1,3).astype(int);SZ=512;im=np.zeros((SZ,SZ,3));full_=np.zeros((13380,3));full_[hd,0]=np.where(outw,sm(-.10,.10,rel-line),0);bw=(np.abs(P[:13380,0])>.008)&(np.abs(P[:13380,0])<.054)&(P[:13380,1]>ey+.008)&(P[:13380,1]<ey+.045)&(P[:13380,2]>EYc[2]-.03);full_[bw,2]=1;st=np.zeros(len(hp));st[beard|mou]=1;full_[hd,1]=st*(outw|True)
+uv=raw(D0['parts']['skin']['u'],'<u2').reshape(-1,2)/65535.;T=raw(D0['parts']['skin']['i'],'<u2').reshape(-1,3).astype(int);SZ=512;im=np.zeros((SZ,SZ,3));full_=np.zeros((13380,3));full_[hd,0]=np.where(outw,sm(-.10,.10,rel-line),0);bw=(np.abs(P[:13380,0])>.008)&(np.abs(P[:13380,0])<.054)&(P[:13380,1]>ey+.008)&(P[:13380,1]<ey+.045)&(P[:13380,2]>EYc[2]-.03);full_[bw,2]=1;st=np.zeros(len(hp));st[mou]=1;full_[hd,1]=st*(outw|True)
 val=full_[NEAR['skin'][0][:,0]];px=uv*SZ;fist0=len(uv)
 for t in T:
     q=px[t];x0,y0=np.floor(q.min(0)).astype(int);x1,y1=np.ceil(q.max(0)).astype(int)
-    if not val[t].any() or (x1-x0)*(y1-y0)>20000:continue
+    if not (val[t].any() or (grows(Ph[NEAR['skin'][0][t,0]])>-.02).any()) or (x1-x0)*(y1-y0)>20000:continue
     gx,gy=np.meshgrid(np.arange(max(x0,0),min(x1,SZ-1)+1),np.arange(max(y0,0),min(y1,SZ-1)+1));a,b,c=q;d=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])
     if abs(d)<1e-9:continue
-    w1=((gx-a[0])*(c[1]-a[1])-(c[0]-a[0])*(gy-a[1]))/d;w2=((b[0]-a[0])*(gy-a[1])-(gx-a[0])*(b[1]-a[1]))/d;w0=1-w1-w2;m=(w0>-.05)&(w1>-.05)&(w2>-.05);v=np.stack([w0[m],w1[m],w2[m]],1)@val[t];im[gy[m],gx[m]]=np.maximum(im[gy[m],gx[m]],v)
+    w1=((gx-a[0])*(c[1]-a[1])-(c[0]-a[0])*(gy-a[1]))/d;w2=((b[0]-a[0])*(gy-a[1])-(gx-a[0])*(b[1]-a[1]))/d;w0=1-w1-w2;m=(w0>-.05)&(w1>-.05)&(w2>-.05);v=np.stack([w0[m],w1[m],w2[m]],1)@val[t];v=v.copy()
+    if px[t][:,0].min()>.03*SZ and WH[NEAR['skin'][0][t,0]].min()>.5:v[:,1]=np.maximum(v[:,1],sm(-.001,.005,grows(np.stack([w0[m],w1[m],w2[m]],1)@Ph[NEAR['skin'][0][t,0]])))
+    im[gy[m],gx[m]]=np.maximum(im[gy[m],gx[m]],v)
 im=np.stack([gaussian_filter(im[...,k],1.6) for k in range(3)],-1);bio=io.BytesIO();Image.fromarray((np.clip(im[::-1],0,1)*255).astype('u1')).save(bio,'JPEG',quality=82);OUTJ['mask']=b64(np.frombuffer(bio.getvalue(),'u1'))
 json.dump(OUTJ,open(OUTF,'w'),separators=(',',':'));print('faces.json',os.path.getsize(OUTF)//1024,'KB, mask',len(OUTJ['mask'])//1024,'KB')
