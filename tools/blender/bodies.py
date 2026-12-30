@@ -81,6 +81,39 @@ def roomy(e,p,key,A_,arm,reg):
     m=A_.shape[0];c=np.bincount(key,minlength=m);E=np.stack([np.bincount(key,e[:,k],m)/c for k in range(3)],1);r=(np.bincount(key,reg,m)/c)[:,None]*.9
     for _ in range(30):E=E*(1-r)+(A_@E)*r
     return e*(1-np.minimum(1,reg*3))[:,None]+E[key]*np.minimum(1,reg*3)[:,None]
+# a man's trunk under the same coat: no bust but a flat, high chest, no narrow waist, straight hips, and a coat skirt that falls down instead of standing out.
+# The wider shoulders are numbers in the game (PHYS in src.html). chest: how far it stands out (cm), waist: how much wider (cm), skirt: how much narrower
+MANLY=dict(human_m=(.4,2.9,.19),elf_m=(.2,2.0,.17),half_elf_m=(.3,2.5,.18),dwarf_m=(.3,3.4,.16),gnome_m=(.5,2.7,.15))
+from scipy.ndimage import gaussian_filter,gaussian_filter1d
+GX=np.arange(-.2,.2001,.01);GY=np.arange(1.04,1.56,.01)
+def trunkOf(j,w):return np.where(j<=8,w,0).sum(1)
+def chest(q,j,w,k):
+    """how far the front of the coat has to move at every place (x,y)"""
+    m=(trunkOf(j,w)>.7)&(q[:,1]>1.0)&(q[:,1]<1.6)&(q[:,2]>.03);f=q[m];X_,Y_=np.meshgrid(GX,GY);d,i=cKDTree(f[:,:2]).query(np.c_[X_.ravel(),Y_.ravel()],k=8)
+    c=1/(d+.004)**2;z=((f[i][...,2]*c).sum(1)/c.sum(1)).reshape(X_.shape);z=gaussian_filter(z,1.3);z=(z+z[:,::-1])/2
+    mid=gaussian_filter1d(z[:,abs(GX)<.025].mean(1),3)+k*.01*sm_(1.20,1.33,GY)*(1-sm_(1.40,1.50,GY))
+    # flat across the breastbone, then round to the side
+    side=np.abs(GX)/.15;t=mid[:,None]-.052*side[None]**2.6
+    return (t-z)*(1-sm_(.105,.15,np.abs(GX)))[None]*(sm_(1.05,1.16,GY)*(1-sm_(1.43,1.53,GY)))[:,None]
+def manly(e,p,j,w,F,k):
+    from scipy.ndimage import map_coordinates
+    q=p+e;T=trunkOf(j,w);dz=map_coordinates(F,[(q[:,1]-GY[0])/.01,(q[:,0]-GX[0])/.01],order=1,mode='nearest');o=e.copy();y=q[:,1];x=q[:,0]
+    o[:,2]+=dz*T*sm_(.02,.08,q[:,2]);o[:,0]+=np.sign(x)*sm_(.05,.13,np.abs(x))*k[1]*.01*sm_(1.0,1.12,y)*(1-sm_(1.18,1.36,y))*T
+    s=k[2]*(1-sm_(.90,1.07,y))*sm_(.5,.78,y);o[:,0]-=x*s*T;o[:,2]-=(q[:,2]-.03)*s*.8*T;return o
+# pouches and the scroll are stiff: each moves as one piece, by what its inner side moves, and takes its straps and buckles along
+def stiff(o,n,p,T):
+    global BAGS
+    k,A_=mesh(n,p);lab=connected_components(A_,False)[1][k];m=o.copy();r=np.hypot(p[:,0],p[:,2]-.03);low=lambda v:np.ptp(p[v],0).max()<.24 and p[v,1].min()>.75 and p[v,1].max()<1.12 and T[v].mean()>.5
+    L_=[l for l in np.unique(lab) if low(lab==l)]
+    if n=='leather':
+        BAGS=[]
+        for l in L_:
+            v=lab==l
+            if np.sort(np.ptp(p[v],0))[1]>.05:BAGS.append((cKDTree(p[v]),m[v][r[v]<=np.quantile(r[v],.25)].mean(0)))
+    for l in L_:
+        v=lab==l;d=[np.median(t.query(p[v])[0]) for t,_ in BAGS];b=int(np.argmin(d))
+        m[v]=BAGS[b][1] if d[b]<.02 else m[v].mean(0) if n=='leather' else m[v]
+    return m
 names=_a[2:] or [n for n in WHO if WHO[n]];f=PPL+'bodies.json';OUTJ=json.load(open(f)) if os.path.exists(f) and _a[2:] else {}
 eyes=(np.arange(14598,14670),np.arange(14670,14742))
 for n in names:
@@ -88,7 +121,7 @@ for n in names:
     if n in OWN:
         e_,o_,f_=OWN[n];P2,J2=placed(make(WHO[n]['sex'],WHO[n]['muscle'],WHO[n]['weight'],{**f_,**{k:v for k,v in WHO[n]['feat'].items() if k[:5]in('neck/','torso')}},e_,o_));X2=fitted(P2*1.,J2);h=sm_(.35,.95,WG[:,2])[:,None];h[14598:14742]=1;X=X*(1-h)+X2*h
     dl=X-Ph;dl[BD]*=(1-np.clip(hand*1.6,0,1))[:,None];o={}
-    for q,(p,j,w) in Q.items():
+    for q,(p,j,w) in sorted(Q.items(),key=lambda a:a[0]=='metal'):
         ix,ww,hd=NEAR[q]
         if q=='eye':
             e=np.zeros_like(p)
@@ -99,6 +132,9 @@ for n in names:
         elif q in ROOM: # what lies on the coat goes with the coat
             di,ci=ON[q];wc=1/(di+.004)**2;wc/=wc.sum(1,keepdims=True);r=np.minimum(1,ROOM[q][3]*3)[:,None]*(1-sm_(.02,.05,di[:,0]))[:,None];e=e*(1-r)+(ecoat[ci]*wc[...,None]).sum(1)*r
         if q=='coat':ecoat=e
+        if n in MANLY and q in('coat','pants','trim','metal','leather','scarf'):
+            if q=='coat':FLD=chest(p+e,j,w,MANLY[n][0])
+            kk=MANLY[n]if q!='pants' else(0,0,MANLY[n][2]*.45);o_=manly(e,p,j,w,FLD,kk);e=stiff(o_,q,p,trunkOf(j,w))if q in('leather','metal')else o_
         s=max(.001,np.abs(e).max());o[q]=dict(s=round(float(s),5),d=b64(np.round(e/s*127).astype('i1')))
     OUTJ[n]=o;print(n,'biggest change cm',{q:round(v['s']*100,1) for q,v in o.items()})
 json.dump(OUTJ,open(f,'w'),separators=(',',':'));print(os.path.getsize(f)//1024,'KB')
