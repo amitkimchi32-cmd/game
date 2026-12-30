@@ -1803,7 +1803,7 @@ function warKill(f){const q=pals[0],r=q&&warRec(q.id);if(!r)return;fightN[f.lw==
 /* ---------- orders: what each one makes the warrior do. No drawing and no keys here ---------- */
 // The order is plain data on the active warrior: q.ord = {id, f: a fight has begun, quiet: s since, n: times down when it was given, t: foe (charge), x,z: spot (hold), l: s left (taunt)}
 Object.assign(WAR,{
-hold:{r:7.5,far:18,stuck:1.5},                         // m around the spot that a close fighter defends, m from the mage a spot may be, s without getting nearer until the spot moves to the warrior
+hold:{r:10,far:18,stuck:1.5},                         // m around the spot that a close fighter defends, m from the mage a spot may be, s without getting nearer until the spot moves to the warrior
 guard:{r:9,near:6,at:2.2,shove:4.6,close:2.6,reach:4.5,push:10,rest:.9,wait:.9,foe:2.5}, // m: foes that count, foes a close fighter goes for, place beside the mage, foes to push (attacking ones and others, from the mage; and from the warrior); push speed, s: foe stops, between two pushes, until the same foe again
 retreat:{at:3.8,speed:9.5,draw:-.5,clear:1.4},         // m behind the mage, speed, how much less foes want the warrior, m outside a marked attack
 over:2.5});                                            // s without foes until the fight is over
