@@ -78,7 +78,7 @@ def feet_to(F,Rf,b,Rb,kn):
     for i in(0,1):
         hj=b+mv(Rb,O['L%d'%i]);L,k,fr=limb(hj,O['N%d'%i],O['F%d'%i],F[i],kn[i],1);r.append((L,k));far.append(fr)
     return r,far
-def bake(name,hip,Rb,Rt,Rh,F,Rf,kn,axe,right,fist,contact,lie,loop=0,strike=None,slack=.42,fps=FPS,out_fps=None,hintL=None,hintR=None,stride=None,hit=(),hand0=None,stiff=6.,extra={}):
+def bake(name,hip,Rb,Rt,Rh,F,Rf,kn,axe,right,fist,contact,lie,loop=0,strike=None,slack=.42,fps=FPS,out_fps=None,hintL=None,hintR=None,slide=None,stride=None,hit=(),hand0=None,stiff=6.,extra={}):
     """hip: hips from their place at rest; Rb,Rt,Rh: turns of hips, chest, head seen from outside; F,Rf: ankles and feet; axe=(place of the grip, handle direction); right=('two',weight) or place of the empty right wrist"""
     n=len(hip);F=[f.copy() for f in F];step=max(2.,.075*n if stride else 2.5*fps/30)
     # a foot on its way does not brush the ground: 2 cm of air under its lowest point
@@ -94,23 +94,26 @@ def bake(name,hip,Rb,Rt,Rh,F,Rf,kn,axe,right,fist,contact,lie,loop=0,strike=None
         if loop and n>7:need[:-1]=np.maximum(need[:-1],0)
         q=np.pad(need[:-1],6,'wrap') if loop else np.pad(need,6,'edge');q=np.convolve(np.array([q[max(0,j-1):j+2].max() for j in range(len(q))]),np.array([1,2,3,2,1.])/9,'same')[6:-6];need=np.r_[q,q[0]] if loop else q;hip[:,1]-=np.maximum(need,0)*(1 if need.max()>1e-4 else 0)
     b=HIP+hip-mv(Rb,HIP);legs,lf=feet_to(F,Rf,b,Rb,kn);tj=b+mv(Rb,O['torso']);sh=[tj+mv(Rt,O['A%d'%i]) for i in(0,1)]
-    at,u=axe;u=nz(u);hd=at+u*.36;v=np.gradient(hd,axis=0)*fps
+    # slide: how far the left hand has moved up the handle, towards the head of the axe. The right hand keeps its place near the end of the handle
+    sl=np.zeros((n,1)) if slide is None else np.asarray(slide,float).reshape(n,1);SEC=SECOND-sl
+    at,u=axe;u=nz(u);hd=at+u*(.36-sl);v=np.gradient(hd,axis=0)*fps
     if loop:v[0]=v[-1]=(hd[1]-hd[-2])*fps/2
     e=v-(v*u).sum(-1,keepdims=True)*u;we=None
     if strike is not None:we=np.zeros(n);[we.__setitem__(slice(None),np.maximum(we,sm(a,a+3,np.arange(n)*30/fps)*(1-sm(c-4,c,np.arange(n)*30/fps)))) for a,c in strike];e=nz(e)
     def elbow(i,to):          # where an elbow points by itself: behind a hanging arm, below one held out ahead, in front of one held up, and a little outwards
         d=mv(T_(Rt),nz(to-sh[i]));return mv(Rt,-np.cross(d,X)+np.array([.45 if i else -.45,-.30,-.22]))
     fr_=right[0] if isinstance(right,tuple) else right;q=fr_-sh[0];l=np.linalg.norm(q,axis=1,keepdims=True);m=.375;fr_=sh[0]+q*np.where(l>m,(m+.018*np.tanh((l-m)/.018))/l,1);right=(fr_,right[1]) if isinstance(right,tuple) else fr_
-    dl=elbow(1,at) if hintL is None else hintL;dr=elbow(0,fr_ if not isinstance(right,tuple) else fr_+(at+u*SECOND-fr_)*right[1][:,None]) if hintR is None else hintR
+    dl=elbow(1,at) if hintL is None else hintL;dr=elbow(0,fr_ if not isinstance(right,tuple) else fr_+(at+u*SEC-fr_)*right[1][:,None]) if hintR is None else hintR
     w0=we
     for rnd in range(4 if we is not None else 1):
         if we is not None:sp=np.linalg.norm(v-(v*u).sum(-1,keepdims=True)*u,axis=-1);we=np.convolve(np.pad(w0*sm(1.5,4.,sp),2,'edge'),np.array([1,2,3,2,1.])/9,'same')[2:-2]
-        H1=arm(1,Rt,sh[1],at,u,e,we,GR[1],dl,slack,loop,stiff=stiff);A1,E1,HL,RP1,_,q1=arm1(1,Rt,sh[1],at,u,e,we,GR[1],H1,slack);hd=at+q1['u']*.36;v=np.gradient(hd,axis=0)*fps;e=nz(v-(v*q1['u']).sum(-1,keepdims=True)*q1['u'])
-    u=q1['u'];hd=at+u*.36
+        H1=arm(1,Rt,sh[1],at,u,e,we,GR[1],dl,slack,loop,stiff=stiff);A1,E1,HL,RP1,_,q1=arm1(1,Rt,sh[1],at,u,e,we,GR[1],H1,slack);hd=at+q1['u']*(.36-sl);v=np.gradient(hd,axis=0)*fps;e=nz(v-(v*q1['u']).sum(-1,keepdims=True)*q1['u'])
+    at=sh[1]+mv(A1,O['E1'])+mv(A1@E1,O['H1'])+mv(RP1,GR[1])          # where the left hand really is: the other hand follows the axe, not the plan
+    u=q1['u'];hd=at+u*(.36-sl)
     # the axe in the fist: handle along u, edge to the knuckles
     ed=None;g_=-RP1[...,1];g_=nz(g_-(g_*u).sum(-1,keepdims=True)*u);RX=np.stack([np.cross(u,g_),u,g_],-1);ax=T_(RP1)@RX
     if isinstance(right,tuple):          # both hands on the handle, or only for a while
-        place,w2=right;p2=at+u*SECOND;Ha=arm(0,Rt,sh[0],p2,u,e,None,GR[0],dr,slack+.1,loop,stiff=stiff,fixed=True);R2=arm1(0,Rt,sh[0],p2,u,e,None,GR[0],Ha,slack+.1,fixed=True);Hb=arm(0,Rt,sh[0],None,None,None,None,GR[0],dr,slack,loop,free=place,stiff=25.);R1=arm1(0,Rt,sh[0],None,None,None,None,GR[0],Hb,slack,free=place,hand=hand0);mx=[]
+        place,w2=right;p2=at+u*SEC;Ha=arm(0,Rt,sh[0],p2,u,e,None,GR[0],dr,slack+.1,loop,stiff=stiff,fixed=True);R2=arm1(0,Rt,sh[0],p2,u,e,None,GR[0],Ha,slack+.1,fixed=True);Hb=arm(0,Rt,sh[0],None,None,None,None,GR[0],dr,slack,loop,free=place,stiff=25.);R1=arm1(0,Rt,sh[0],None,None,None,None,GR[0],Hb,slack,free=place,hand=hand0);mx=[]
         for a_,b_ in zip(R1[:3],R2[:3]):qa,qb=quat(a_ if a_ is not R1[0] else T_(Rt)@a_),quat(b_ if b_ is not R2[0] else T_(Rt)@b_);qb=qb*np.where((qa*qb).sum(-1,keepdims=True)<0,-1,1);mx.append(mat(nz(qa+(qb-qa)*w2[:,None])))
         A0=Rt@mx[0];E0,HR=mx[1:];q0=R2[5];q0['wrist']=np.where(w2>.5,q0['wrist'],R1[5]['wrist'])
     else:Ha=arm(0,Rt,sh[0],None,None,None,None,GR[0],dr,slack,loop,free=right,stiff=25.);A0,E0,HR,RP0,_,q0=arm1(0,Rt,sh[0],None,None,None,None,GR[0],Ha,slack,free=right,hand=hand0)
@@ -120,9 +123,45 @@ def bake(name,hip,Rb,Rt,Rh,F,Rf,kn,axe,right,fist,contact,lie,loop=0,strike=None
     for q in qs:
         for t in range(1,n):
             if q[t]@q[t-1]<0:q[t]*=-1
-    fr=np.concatenate(qs+[b,contact.T.reshape(n,2),np.asarray(fist,float).reshape(n,1),np.asarray(lie,float).reshape(n,1)],1)
-    st=max(1,round(fps/(out_fps or fps)));assert (n-1)%st==0,(name,n,st);fr=fr[::st];sc=np.array([32767]*64+[8192]*7);OUT[name]=dict(n=len(fr)-1,fps=fps/st,**({'loop':1} if loop else {}),**({'stride':stride} if stride else {}),**({'hit':[round(h/fps,3) for h in hit]} if hit else {}),**extra,f=base64.b64encode(np.clip(np.round(fr*sc),-32767,32767).astype('<i2').tobytes()).decode())
+    fr=np.concatenate(qs+[b,contact.T.reshape(n,2),np.asarray(fist,float).reshape(n,1),np.asarray(lie,float).reshape(n,1),sl],1)
+    st=max(1,round(fps/(out_fps or fps)));assert (n-1)%st==0,(name,n,st);fr=fr[::st];sc=np.array([32767]*64+[8192]*8);OUT[name]=dict(n=len(fr)-1,fps=fps/st,**({'loop':1} if loop else {}),**({'stride':stride} if stride else {}),**({'hit':[round(h/fps,3) for h in hit]} if hit else {}),**extra,f=base64.b64encode(np.clip(np.round(fr*sc),-32767,32767).astype('<i2').tobytes()).decode())
     INFO[name]=dict(fr=fr,full=n,fps=fps,L=L,wristL=np.degrees(q1['wrist']),wristR=np.degrees(q0['wrist']),twL=np.degrees(q1['twist']),twR=np.degrees(q0['twist']),farL=q1['far'],farR=q0['far'],errL=q1['err'],errR=q0['err'],leg=np.max(lf,0),head=hd,v=v,edge=g_,u=u,hip=hip,contact=contact,two=right[1] if isinstance(right,tuple) else None)
+# ---------- how thick he is: the coat with its belts, measured round his spine at every height, so that hands and handle stay outside of it
+def _thick():
+    P=[]
+    for n in('coat','leather'):
+        q=D['parts'][n];p=np.frombuffer(base64.b64decode(q['p']),'<i2').reshape(-1,3)/32767*2.5;j=np.frombuffer(base64.b64decode(q['j']),'u1').reshape(-1,4);w=np.frombuffer(base64.b64decode(q['w']),'u1').reshape(-1,4);P.append(p[np.isin(np.take_along_axis(j,w.argmax(1)[:,None],1)[:,0],(0,1))])
+    P=np.concatenate(P);Y_=np.arange(.44,1.22,.02);A_=np.linspace(-np.pi,np.pi,37);T=np.zeros((len(Y_),37));an=np.arctan2(P[:,0],P[:,2]+.015);r=np.hypot(P[:,0],P[:,2]+.015)
+    for i,y in enumerate(Y_):
+        m=np.abs(P[:,1]-y)<.022
+        for k in range(36):
+            d=np.abs((an[m]-A_[k]+np.pi)%(2*np.pi)-np.pi)<.14;T[i,k]=r[m][d].max() if d.any() else 0
+        T[i,36]=T[i,0]
+    return Y_,A_,T
+_Y,_A,_T=_thick()
+def inside(p,frame,rest,gap):
+    """p: points (frames,3); how far each has to move, and which way, to be 'gap' outside of the coat. frame: (turn, place) of the bone for all frames"""
+    from scipy.interpolate import RegularGridInterpolator as G_
+    R,o=frame;q=mv(T_(R),p-o)+rest;r=np.hypot(q[:,0],q[:,2]+.015);a=np.arctan2(q[:,0],q[:,2]+.015);t=G_((_Y,_A),_T,bounds_error=False,fill_value=0)(np.stack([q[:,1],a],1));d=np.where(t>0,np.maximum(0,t+gap-r),0);out=np.stack([q[:,0],0*r,q[:,2]+.015],1)/np.maximum(r,.02)[:,None];return d,mv(R,out)
+FOLD=.31
+HEADC=np.array([0,J['head'][1]+.085,.035])
+def outside(at,u,sl,Rb,Rt,Rh,hip,right=None,two=None,rounds=14):
+    """moves the axe, and an empty right hand, out of coat and head"""
+    b=HIP+hip-mv(Rb,HIP);tj=b+mv(Rb,O['torso']);hj=tj+mv(Rt,O['head']);fb=(Rb,b),np.zeros(3);ft=(Rt,tj),J['torso'];fh=hj+mv(Rh,HEADC-J['head']);at=at.copy();n=len(at);ker=np.exp(-.5*(np.arange(-4,5)/1.6)**2);ker/=ker.sum();tot=np.zeros_like(at);tr=np.zeros_like(at);w2=np.ones(n) if two is None else two
+    def body(p,g):
+        d1,o1=inside(p,*fb,g);d2,o2=inside(p,*ft,g);y=mv(T_(Rt),p-tj)[:,1]+J['torso'][1];k=y>.78;return np.where(k,d2,d1)[:,None]*np.where(k[:,None],o2,o1)
+    for _ in range(rounds):
+        mvs=np.zeros((0,n,3));P_=at+tot
+        for off,g,ww in((0*sl,.050,1),(SECOND-sl,.095,w2),(SECOND-sl-.06,.012,1),(.10-sl,.012,1),(.22-sl,.02,1)):
+            e=body(P_+u*off,g)*np.reshape(ww,(-1,1));p=P_+u*off;v=p-fh;l=np.linalg.norm(v,axis=1,keepdims=True);h=np.maximum(0,.135+g-l)*v/np.maximum(l,.01)*np.reshape(ww,(-1,1));mvs=np.concatenate([mvs,e[None],h[None]])
+        for off,A_i,ww in((0*sl,'A1',1),(SECOND-sl,'A0',w2)):          # an arm folds only so far: the hand keeps away from its own shoulder, or the forearm sinks into the sleeve
+            v=P_+u*off-tj-mv(Rt,O[A_i]);l=np.linalg.norm(v,axis=1,keepdims=True);mvs=np.concatenate([mvs,(np.maximum(0,FOLD-l)*v/np.maximum(l,.01)*np.reshape(ww,(-1,1)))[None]])
+        k=np.linalg.norm(mvs,axis=2).argmax(0);st=mvs[k,np.arange(n)]
+        if np.linalg.norm(st,axis=1).max()<.002:break
+        tot+=st*.8
+    if right is not None:
+        for _ in range(rounds):tr+=.8*body(right+tr,.045)
+    sf=lambda v:np.stack([np.convolve(np.pad(c,4,'edge'),ker,'valid') for c in v.T],1);return at+sf(tot),(right+sf(tr) if right is not None else None),np.linalg.norm(tot,axis=1).max()
 exec(open(os.path.dirname(os.path.abspath(__file__))+'/dorn_keys.py').read())
 if __name__=='__main__':
     json.dump(OUT,open(R0+'dorn_moves.json','w'),separators=(',',':'));print('KB',os.path.getsize(R0+'dorn_moves.json')//1024)

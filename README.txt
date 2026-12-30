@@ -190,7 +190,8 @@ STARTER STAFF UPDATE
 DORN THE DWARF
 - people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. He lives on a level shelf beside the way north from the quay, with a chopping block, a log stack and a straw post.
 - His own moves are people/dorn_moves.json, made by tools/dorn_moves.py from the key poses in tools/dorn_keys.py. dornMove() in src.html plays them.
-- He is made from MakeHuman's CC0 body with tools/blender/dorn1.py to dorn4.py, run in that order in one work folder. tools/build.py puts him and the axe into the page.
+- He fights with both hands on the axe. The three strikes are a recording of a man chopping wood (80_71 from the same Carnegie Mellon library, in blender/mocap): from over the left shoulder, from over the right shoulder, and straight down. His left hand slides on the handle, as it does in life. dorn_moves.py keeps hands, handle and arms out of his coat and head.
+- He is made from MakeHuman's CC0 body with tools/blender/dorn1.py to dorn4.py, run in that order in one work folder. dorn_hands.py puts new closed fists from dorn1.py into a finished dorn.json, and dorn5.py makes the last repairs (straps under the collar, sleeves inside the wrist guards, no open places under the coat). axe_grip.py makes the handle from weapons.py slim enough for his fists. tools/build.py puts him and the axe into the page.
 
 LIVING WORLD UPDATE
 - Bramwen and Isk no longer stand still while they wait for you. Bramwen stays near her new straw hives and tends them. Isk walks widely along the cliff, looks out and draws maps. They turn to you when you come near and stop to talk.
@@ -222,7 +223,8 @@ ORDERS UPDATE
 - Your warrior takes five orders: 1 Charge (the foe you lock on or aim at), 2 Taunt (foes near the warrior turn on them, every 12 seconds), 3 Hold (defends the spot you aim at, up to 18 m away; a flag shows it), 4 Guard me (stays close and pushes back foes that come at you), 5 Fall back (leaves the fight and stays behind you). An order lasts until the next one or the end of the fight.
 - Three ways, all at the same time: hold Alt and point with the mouse, then let go; Alt + 1 to 5; F1 to F5. B does the same as Alt. Right click, middle click or letting go in the middle cancels. Spells, the mix and the staff do not react while Alt or B is held.
 - Time runs at a quarter of its speed while the wheel is open (slowWheel in WAR.rules; 1 turns it off, for co-op). Quick orders do not slow time.
-- The mage calls every order. There are no sounds yet: put decoded sounds into VOICE as name_dorn, name_bram, name_isk and order_charge, order_taunt, order_hold, order_guard, order_back, a list of two or three each. A missing sound changes nothing.
+- The mage calls every order aloud. The voice is Lily (ElevenLabs), one recording for each warrior and order: sounds/call_dorn_charge.ogg and so on. For another voice, put decoded sounds under the same names into VOICE; they go before Lily's. A missing sound changes nothing.
+- The folder voices keeps what a later choice of the mage's voice needs: the same 15 calls by Sarah, cut and ready, and the uncut recordings. The third voice is Laura; the calls still have to be recorded with it. Nothing in this folder is in the game.
 - The frame above your own bars shows the warrior's name, level, health and order.
 - Orders change where a warrior stands and whom they attack, never how hard they hit. Their numbers are in WAR (hold, guard, retreat); the behaviour is warWill() in src.html, the keys, the wheel and the frame are the block "orders: keys, wheel, calls and the party frame".
 
