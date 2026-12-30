@@ -63,6 +63,10 @@ def put(name,p,n,w,a,T,uv=None,morph=None,amax=1.):
     if uv is not None:q['u']=b64((np.clip(uv,0,1)*65535).round().astype('<u2'))
     if morph is not None:q['b']=b64(np.round(morph/.05*32767).clip(-32767,32767).astype('<i2'))
     parts[name]=q;return len(T)
+# the two braids hang on bones of their own (15 his right, 16 his left), turned by the game
+def hang(p,w):
+    k=sm(BR[0][1]+.010,BR[0][1]-.026,p[:,1])*(p[:,2]>chin[2]-.04)*(np.abs(p[:,0])<.075);o=np.zeros((len(p),17));o[:,2]=1-k;o[np.arange(len(p)),15+(p[:,0]>0)]=k;return o
+wt=hang(HP,wt)
 one2=np.eye(15)[2];cnt={}
 cnt['skin']=put('skin',SP,SN,SW,SA,SI,SU,bl_);u,i=np.unique(eT,return_inverse=True);cnt['eye']=put('eye',eP[u],eN[u],np.tile(one2,(len(u),1)),np.ones(len(u)),i.reshape(-1,3),eU[u]);cnt['lash']=put('lash',lash['P'],vn(lash['P'],lash['T']),np.tile(one2,(len(lash['P']),1)),np.ones(len(lash['P'])),lash['T'],lash['U'],lb);cnt['hair']=put('hair',HP,HN,wt,HA,tri(HF),HU)
 acc={}
@@ -70,7 +74,7 @@ for i,(mt,n,f,p,w) in enumerate(PARTS):
     f=np.asarray(f);p=CL[i][3];N=qn(p,f);sh=TONE.get(n,1.)*(.34+.66*np.clip(AO[i],0,1)**1.1);a=acc.setdefault(mt,dict(p=[],n=[],w=[],u=[],a=[],i=[],o=0))
     if mt=='metal':q=(p,N,w,None,sh);I=f
     else:U_=uv[own==i];c=np.concatenate([f.reshape(-1,1),np.round(U_.reshape(-1,2)*65535).astype(int)],1);kk,inv=np.unique(c,axis=0,return_inverse=True);v=kk[:,0];q=(p[v],N[v],w[v],kk[:,1:]/65535,sh[v]);I=inv.reshape(-1,4)
-    a['p'].append(q[0]);a['n'].append(q[1]);a['w'].append(q[2]);a['a'].append(q[4])
+    a['p'].append(q[0]);a['n'].append(q[1]);a['w'].append(hang(q[0],q[2]) if n=='braid tie' else np.pad(q[2],((0,0),(0,2))));a['a'].append(q[4])
     if q[3] is not None:a['u'].append(q[3])
     a['i'].append(tri(I)+a['o']);a['o']+=len(q[0])
 for mt in('coat','trim','pants','boot','leather','metal'):
@@ -78,7 +82,7 @@ for mt in('coat','trim','pants','boot','leather','metal'):
 def jpg(a,q,s):
     im=Image.fromarray((np.clip(a.astype('f4'),0,1)*255+.5).astype('u1')).resize((s,s),Image.LANCZOS);b=io.BytesIO();im.save(b,'JPEG',quality=q,subsampling=0);im.save(b.__class__(),'PNG') if 0 else None;return base64.b64encode(b.getvalue()).decode(),im
 nor[nor[...,2]<.55]=(.5,.5,1);nj,ni=jpg(nor,80,NOUT);ni.save('nor.jpg')
-B=lambda n:[round(float(x),4) for x in n];out={'bones':{'b':[0,0,0],'torso':B(J['spine03']),'head':B(J['neck02'])}}
+B=lambda n:[round(float(x),4) for x in n];out={'bones':{'b':[0,0,0],'torso':B(J['spine03']),'head':B(J['neck02']),'J0':B(BR[0]+[0,.012,-.004]),'J1':B(BR[1]+[0,.012,-.004])}}
 for s,q in(('0','R'),('1','L')):
     for a,b in(('L','upperleg01'),('N','lowerleg01'),('F','foot'),('A','upperarm01'),('E','lowerarm01'),('H','wrist')):out['bones'][a+s]=B(J[b+'.'+q])
 # the loose coat of the other people is not used for him, but the game reads its outline: his own coat, sampled

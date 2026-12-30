@@ -189,7 +189,8 @@ STARTER STAFF UPDATE
 - Standing and walking, the hand holds the staff 6 cm higher (SLIDE in src.html, REST in blender/moves_more.py). The elbow bends now, and the wrist hardly does: 15 degrees or less instead of 51. In every other one-handed hold the staff may lie a little aslant in the palm.
 
 DORN THE DWARF (NOT IN THE STORY YET)
-- people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. Both are in the page, but nobody meets him yet: his own moves, the fighting and the orders come in the next updates.
+- people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. Both are in the page, but nobody meets him yet.
+- His own moves are people/dorn_moves.json, made by tools/dorn_moves.py from the key poses in tools/dorn_keys.py. dornMove() in src.html plays them.
 - He is made from MakeHuman's CC0 body with tools/blender/dorn1.py to dorn4.py, run in that order in one work folder. tools/build.py puts him and the axe into the page.
 
 LIVING WORLD UPDATE

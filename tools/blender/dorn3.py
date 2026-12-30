@@ -122,7 +122,8 @@ for r,l,w,n in((.0165,.004,.036,11),(.0185,.0095,.031,12),(.0215,.0155,.025,12))
     for p in spread(np.nonzero(scalp)[0],r):g=sm(0,.20,(p[1]-eyc[1])/S-np.interp(np.arctan2(abs(p[0]),p[2]-cen[2]),[0,.35,.62,.85,1.05,1.28],[.50,.54,.58,.44,.28,.06]));trace(p,back,n if p[1]>eyc[1]-.45*S else 7,.0100,(lambda t,l=l,p=p:(l*(.35+.65*sm(0,.3,t))+.004*sm(.25,.6,(p[1]-eyc[1])/S)*sm(0,.35,t))),w*(.72+.28*g),taper=.5,every=3,root=.45)
 fl=np.nonzero(scalp&(rel-line<.10)&(fr<1.3))[0]          # hairline: thin locks that lie flat
 for lf,wd in((.0022,.023),(.0055,.0125)):
-    for p in spread(fl,.0070):trace(p,back,9,.0095,lf*rng.uniform(.8,1.25),wd*rng.uniform(.75,1.2),taper=.4,every=4,root=.4)
+    for p in spread(fl,.0070):trace(p+[0,rng.uniform(-.002,.004),-rng.uniform(0,.006)],back,9,.0095,lf*rng.uniform(.8,1.25),wd*rng.uniform(.75,1.2),taper=.4,every=4,root=.4)
+for p in spread(fl,.0058):trace(p+[0,0,rng.uniform(-.004,.003)],back,8,.0085,rng.uniform(.002,.009),rng.uniform(.0035,.0065),taper=.7,every=4,root=.15)          # fine loose hairs along the edge
 nh=len(cards);SHADE[1]=1
 # beard: from cheeks and jaw down and forward to the chin, thicker towards the bottom
 BR=[np.array([s*.030,chin[1]-.046,chin[2]+.020]) for s in(-1,1)]          # where the two braids begin

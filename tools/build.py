@@ -35,6 +35,7 @@ def staff(name,fit=True):
     y=[p[1] for p in glow];print('staff',name,'fits: %.2f to %.2f m'%(lo,hi));return dict(at=[0,round((min(y)+max(y))/2,4),0],parts=parts)
 d+='<script type="application/json" id="p-staff">'+json.dumps(staff(sys.argv[3] if len(sys.argv)>3 else STAFF),separators=(',',':'))+'</script>\n'
 d+='<script type="application/json" id="p-axe">'+json.dumps(staff('axe',False),separators=(',',':'))+'</script>\n'          # the dwarf's axe
+d+='<script type="application/json" id="p-dornmoves">'+open(R+'people/dorn_moves.json').read()+'</script>\n'          # his own moves, made by tools/dorn_moves.py
 m=json.load(open(R+'people/moves.json'))
 for q in m.values():q['f']=pack(q['f'])
 d+='<script type="application/json" id="p-moves">'+json.dumps(m,separators=(',',':'))+'</script>\n'
