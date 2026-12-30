@@ -121,14 +121,23 @@ ElevenLabs' free plan is for non-commercial use and asks for credit: "Sounds mad
 
 PHASE 1 UPDATE
 Five keys
-- Five element keys, 1 to 5. Old saves get a fifth element by themselves.
+- Five element keys, 1 to 5. In a new game all five start empty (see FINDING ELEMENTS). Test mode starts with five full keys. Saves from before this keep the elements they had.
 
 Learning and permanent locks
-- A new mage knows the main magic and four elements that lock nothing. The others are learned in the Spells tab: put one on a key, load a pair spell that uses it, or choose it as main magic.
+- A new mage knows only the main magic. The others have to be found; the Spells tab gives a hint for each.
 - Learning an element locks its opposites for good on that character: fire - ice, shadow - light and life, life - shadow and poison, nature - poison and metal, gravity - time. The game asks first. Water, stone, wind, lightning, sound, arcane and shield lock nothing.
 - So one mage can know 11 or 12 of the 17. Eclipse (light and shadow) and Venom thorns (poison and nature) only work in Test mode for now.
 - Fire with ice and life with poison still can't be in the same mix. Test mode has no locks.
 - An old save keeps its main magic and the keys it had. If two of those were opposites, the main magic wins, then the first key.
+
+FINDING ELEMENTS
+- Each of the 17 elements lies in one place on the island (FINDS in src.html): books, rune stones and scrolls. What is found goes on the first empty key.
+- Scroll: read it. Most lie in chests; Arcane is at the Ninth Lamp once it is lit.
+- Book: answer its riddle. A wrong answer shuts it for 20 seconds.
+- Rune stone: wake it, then run to the four small stones around it within 20 seconds (TRIAL in src.html).
+- If learning would lock other elements, the game asks first. Saying no leaves the find where it is. An element that is locked can't be taken.
+- Finding the magic you already have makes it stronger (60 experience for that element).
+- Coming within 26 m of a find puts it on the map as a coloured diamond. Maro tells you where the first one is.
 
 Element levels
 - Every element has its own level, 1 to 10. A kill's experience is shared by how much of the damage each element did. Staff hits and companions' damage count towards the total but belong to no element.
