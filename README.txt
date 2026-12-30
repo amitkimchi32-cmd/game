@@ -240,3 +240,12 @@ MEETING THE WARRIORS
 - There are no orders and no warrior's frame during the duel. The one who follows you watches from the edge of the ring.
 - To swap, talk to the one who waits. The other one goes home. This does not work while foes are after you or while the other one is down.
 - Warriors say short lines after fights, in a bubble above them. Never two within 20 seconds, and no line again within 10 minutes. Lines are in TALK, next to the ones for falling in WARSAY; homes in HOME, numbers in WAR (WAR.duel for the duel, WAR.rules for the levels).
+
+CHARACTER CREATION, STEP 1: RACES AND BODIES
+- A new game opens the creation screen: human, elf, half-elf, dwarf or gnome, each as a woman or a man, with height, build and a name. Faces, hair, beards, skin and colours come in the next steps; until then everyone has the mage's braid.
+- Every race gives something small, shown before you choose: human 5% more experience; elf 7% faster focus; dwarf 10% more health and a smaller push from hits; gnome 5% cheaper mixes of different elements and 5% lighter gliding; half-elf 7% faster stamina and 5% lighter gliding. The numbers are RACE in src.html.
+- Size is only looks. Speed, jumps, reach and hits are the same for all. Sizes are PHYS in src.html: how tall, how big the head, how wide.
+- An old save is asked once whether it wants a new look. Yes keeps all progress; no keeps the mage as she was, a human.
+- A man does not call the orders aloud yet, because no man's voice is recorded. The words still show.
+- people/bodies.json holds only the differences between the mage's own body and the other nine, for skin and clothes. tools/blender/bodies.py makes it from MakeHuman's CC0 shapes; all share her joints, so every move fits all of them. It also ties her collar to her shoulders in people/hero.json: run it again after pack.py.
+- Hands, arms and staff keep out of the body in every move: clearBody() in src.html feels the chest, hips, legs and head of the body you chose, moves hands and staff clear, and turns the elbow outwards.

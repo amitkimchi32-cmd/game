@@ -1,0 +1,93 @@
+# The bodies a player can choose: only the differences to the mage's own body (people/hero.json) are kept, for skin and clothes alike.
+#   python3 bodies.py <makehuman data folder> [names]      -> people/bodies.json (numpy, scipy, trimesh, pillow; needs MakeHuman's female and male shapes)
+# All bodies share her joints, so every move fits all of them. How tall one is, how long the legs and how big the head, are plain numbers the game applies to the joints (PHYS in src.html).
+import sys,os,json,base64
+HERE=os.path.dirname(os.path.abspath(__file__));_a=sys.argv;sys.argv=['x',_a[1],'/tmp/bodies_out'];exec(open(HERE+'/people2.py').read().split('for n in(sys.argv[3:] or CAST):bake(n)')[0].replace("__file__)),'cast.py'","__file__)),'..','cast.py'"));sys.argv=_a
+PPL=HERE+'/../../people/';L=CAST['hero'];ETH=L['eth'];HF=L['feat']
+SMALL={'eyes/*-eye-scale-incr':.9,'ears/*-ear-scale-incr':.9,'ears/*-ear-shape-pointed':.6,'nose/nose-scale-horiz-incr':.3,'cheek/*-cheek-volume-incr':.5,'head/head-round':.4,'chin/chin-width-decr':.4}
+ELF={'ears/*-ear-shape-pointed':1.,'ears/*-ear-scale-vert-incr':1.,'ears/*-ear-scale-incr':.5,'cheek/*-cheek-bones-incr':.8,'chin/chin-width-decr':.6,'eyes/*-eye-corner2-up':.6,'head/head-invertedtriangular':.3}
+STOUT={'nose/nose-scale-horiz-incr':.5,'nose/nose-volume-incr':.6,'chin/chin-width-incr':.6,'cheek/*-cheek-bones-incr':.5,'head/head-square':.4,'neck/neck-scale-horiz-incr':.7,'neck/neck-scale-depth-incr':.5,'torso/torso-scale-depth-incr':.5}
+MAN={'chin/chin-width-incr':.3,'chin/chin-prominent-incr':.4,'chin/chin-height-decr':.25,'chin/chin-bones-incr':.3,'eyebrows/eyebrows-trans-down':.35,'mouth/mouth-lowerlip-volume-decr':.5,'mouth/mouth-upperlip-volume-decr':.6,'neck/neck-scale-horiz-incr':.6,'neck/neck-scale-depth-incr':.4,'torso/torso-vshape-incr':.8,'torso/torso-muscle-pectoral-incr':.4,'eyes/*-eye-scale-decr':.25,'forehead/forehead-nubian-incr':.15}
+half=lambda d,k=.5:{a:b*k for a,b in d.items()}
+# muscle, weight, face. The human woman is the mage herself
+WHO=dict(human_f=None,human_m=dict(sex='male',muscle=.6,weight=.05,feat=MAN),
+ elf_f=dict(sex='female',muscle=.05,weight=-.45,feat={**HF,**ELF}),elf_m=dict(sex='male',muscle=.25,weight=-.35,feat={**half(MAN,.6),**ELF,'chin/chin-width-decr':0}),
+ half_elf_f=dict(sex='female',muscle=.12,weight=-.2,feat={**HF,**half(ELF)}),half_elf_m=dict(sex='male',muscle=.35,weight=-.1,feat={**half(MAN,.8),**half(ELF),'chin/chin-width-decr':0}),
+ dwarf_f=dict(sex='female',muscle=.45,weight=.65,feat={**HF,**half(STOUT,.7)}),dwarf_m=dict(sex='male',muscle=.8,weight=.6,feat={**MAN,**STOUT,'neck/neck-scale-horiz-incr':1.}),
+ gnome_f=dict(sex='female',muscle=.0,weight=.15,feat={**HF,**SMALL}),gnome_m=dict(sex='male',muscle=.15,weight=.2,feat={**half(MAN,.6),**SMALL,'eyes/*-eye-scale-decr':0,'chin/chin-width-decr':0}))
+def make(sex,muscle,weight,feat):
+    V=V0.copy();g=abs(weight);G='max' if weight>0 else 'min'
+    for e,k in ETH.items():V+=k*target(f'macrodetails/{e}-{sex}-young')
+    for M,x in(('average',1-muscle),('max',muscle)):
+        for W_,y in(('average',1-g),(G,g)):
+            if x*y:V+=x*y*target(f'macrodetails/universal-{sex}-young-{M}muscle-{W_}weight')
+    for k,q in feat.items():
+        for n in([k.replace('*','l'),k.replace('*','r')] if '*' in k else [k]):V+=q*target(n)
+    return V
+BO=['root','spine03','neck02','upperleg01.R','upperleg01.L','lowerleg01.R','lowerleg01.L','foot.R','foot.L','upperarm01.R','upperarm01.L','lowerarm01.R','lowerarm01.L','wrist.R','wrist.L'];NX={1:2,3:5,4:6,5:7,6:8,9:11,10:12,11:13,12:14}
+def placed(V):P,J=posed(V,0);return P,{b:J[b] for b in BO}
+Vh=body(L['sex'],L['age'],ETH,L.get('muscle',0),0,HF);Ph,Jh=placed(Vh);ft=Ph[15328:18002,1].min();K=L['h']/(Ph[:13380,1].max()-ft);tr=lambda q:(q-[0,ft,0])*K+[0,.025,0];Ph=tr(Ph);Jh={b:tr(q) for b,q in Jh.items()}
+D0=json.load(open(PPL+'hero.json'));raw=lambda s,t:np.frombuffer(base64.b64decode(s),t);b64=lambda a:base64.b64encode(a.tobytes()).decode()
+for i,b in enumerate(BO[1:],1):print(b,'off by',np.round(np.linalg.norm(Jh[b]-D0['bones'][GB[i]])*100,2),'cm',end='; ')
+def fitted(P,J):
+    """the body P put on her joints: every bone's part is moved, and stretched along the bone, to where hers is"""
+    out=np.zeros_like(P)
+    for i,b in enumerate(BO):
+        w=WG[:,i]
+        if not w.any():continue
+        a,A=J[b],Jh[b];q=P-a
+        if i in NX:
+            d,D=J[BO[NX[i]]]-a,Jh[BO[NX[i]]]-A;l,Lh=np.linalg.norm(d),np.linalg.norm(D);t=q@(d/l);R_=arc(d,D);q=(q+np.outer(t,d/l)*(Lh/l/K-1))@R_.T
+        out+=w[:,None]*(q*K+A)
+    return out
+Q={n:(raw(q['p'],'<i2').reshape(-1,3)/32767*2.5,raw(q['j'],'u1').reshape(-1,4),raw(q['w'],'u1').reshape(-1,4)/255.) for n,q in D0['parts'].items()}
+# the collar is a piece of its own in the coat: its corners lie on the shoulders, so they rise with the arm as the cloth below them does (kept in hero.json, doing it twice changes nothing)
+import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
+def mesh(n,p):
+    _,k=np.unique(np.round(p*2e4).astype(int),axis=0,return_inverse=True);k=k.ravel();t=k[raw(D0['parts'][n]['i'],'<u2').reshape(-1,3).astype(int)];r=np.r_[t[:,0],t[:,1],t[:,2]];c=np.r_[t[:,1],t[:,2],t[:,0]];return k,sp.coo_matrix((np.ones(len(r)),(r,c)),(k.max()+1,)*2).tocsr()
+def full(j,w):W=np.zeros((len(j),15));np.add.at(W,(np.repeat(np.arange(len(j)),4),j.ravel()),w.ravel());return W
+p,j,w=Q['coat'];k,A_=mesh('coat',p);lab=connected_components(A_,False)[1][k];big=np.argmax(np.bincount(lab));col=np.array([lab[i]!=big and p[lab==lab[i],1].min()>1.4 for i in range(len(p))]);cl=lab==big;S_=full(j,w)
+di,ci=cKDTree(p[cl]).query(p[col],k=6);wk=1/(di+.004)**2;wk/=wk.sum(1,keepdims=True);A2=(S_[cl][ci]*wk[...,None]).sum(1);C_=S_[col];C_[:,9:]=0;C_/=C_.sum(1,keepdims=True);C_*=(1-A2[:,9:].sum(1))[:,None];C_[:,9:]=A2[:,9:]
+jj=np.argsort(-C_,1)[:,:4];ww=np.take_along_axis(C_,jj,1);ww/=ww.sum(1,keepdims=True);wi=np.floor(ww*255+1e-6).astype(int);wi[:,0]+=255-wi.sum(1);j=j.copy();wb=np.round(w*255).astype(int);j[col]=jj;wb[col]=wi;print('\ncollar points',col.sum(),'most arm',A2[:,9:].sum(1).max().round(2))
+D0['parts']['coat']['j']=b64(j.astype('u1'));D0['parts']['coat']['w']=b64(wb.astype('u1'));Q['coat']=(p,j,wb/255.);json.dump(D0,open(PPL+'hero.json','w'),separators=(',',':'))
+# which place of the body every point of skin and clothes follows
+BD=np.arange(13380);hand=WG[BD][:,13:].sum(1);tree=cKDTree(Ph[BD]);NEAR={}
+for n,(p,j,w) in Q.items():
+    k=1 if n=='skin' else 24;d,ix=tree.query(p,k=k);W_=np.zeros((len(p),15))
+    for c in range(4):np.add.at(W_,(np.arange(len(p)),j[:,c]),w[:,c])
+    if k==1:ix=ix[:,None];ww=np.ones((len(p),1));print('\nskin match worst cm (without hands)',np.round(d[W_[:,13:].sum(1)<.3].max()*100,2))
+    else:same=np.einsum('ni,nki->nk',W_,WG[BD][ix]);ww=(same+.02)/(d+.012)**2;ww/=ww.sum(1,keepdims=True)
+    NEAR[n]=(ix,ww,np.clip(1-W_[:,13:].sum(1)*1.6,0,1))
+# under the arms there is no room to grow: ribs and inner sleeve keep the gap they had, and the change is spread smoothly over the cloth
+import scipy.sparse as sp
+sm_=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1));ROOM={}
+for n,(p,j,w) in Q.items():
+    if n in('hair','lash','eye','pants','boot'):continue
+    _,key=np.unique(np.round(p*2e4).astype(int),axis=0,return_inverse=True);key=key.ravel();t=key[raw(D0['parts'][n]['i'],'<u2' if len(p)<65536 else '<u4').reshape(-1,3).astype(int)];m=key.max()+1
+    r=np.r_[t[:,0],t[:,1],t[:,2]];c=np.r_[t[:,1],t[:,2],t[:,0]];A_=sp.coo_matrix((np.ones(len(r)),(r,c)),(m,m)).tocsr();A_=((A_+A_.T)>0).astype(float);A_=sp.diags(1/np.maximum(np.asarray(A_.sum(1)).ravel(),1))@A_
+    arm=np.where(j>8,w,0).sum(1);x=np.abs(p[:,0]);y=p[:,1];reg=sm_(1.02,1.14,y)*(1-sm_(1.42,1.5,y))*sm_(.05,.1,x)*(1-np.where(j>10,w,0).sum(1));ROOM[n]=(key,A_,arm,reg)
+ctree=cKDTree(Q['coat'][0]);ON={n:ctree.query(Q[n][0],k=6) for n in ROOM}
+def roomy(e,p,key,A_,arm,reg):
+    e=e.copy();sd=np.sign(p[:,0]);out=e[:,0]*sd;cut=np.where(out>0,1-arm,arm)*reg*.8;e[:,0]-=e[:,0]*cut
+    m=A_.shape[0];c=np.bincount(key,minlength=m);E=np.stack([np.bincount(key,e[:,k],m)/c for k in range(3)],1);r=(np.bincount(key,reg,m)/c)[:,None]*.9
+    for _ in range(30):E=E*(1-r)+(A_@E)*r
+    return e*(1-np.minimum(1,reg*3))[:,None]+E[key]*np.minimum(1,reg*3)[:,None]
+names=_a[2:] or [n for n in WHO if WHO[n]];f=PPL+'bodies.json';OUTJ=json.load(open(f)) if os.path.exists(f) and _a[2:] else {}
+eyes=(np.arange(14598,14670),np.arange(14670,14742))
+for n in names:
+    P,J=placed(make(**WHO[n]));P=P*1.;X=fitted(P,J);dl=X-Ph;dl[BD]*=(1-np.clip(hand*1.6,0,1))[:,None];o={}
+    for q,(p,j,w) in Q.items():
+        ix,ww,hd=NEAR[q]
+        if q=='eye':
+            e=np.zeros_like(p)
+            for s,v in enumerate(eyes):
+                m=(p[:,0]>0)==(Ph[v].mean(0)[0]>0);c,c2=Ph[v].mean(0),X[v].mean(0);sc=np.linalg.norm(X[v]-c2,axis=1).mean()/np.linalg.norm(Ph[v]-c,axis=1).mean();e[m]=(c2-c)+(p[m]-c)*(sc-1)
+        else:e=(dl[BD][ix]*ww[...,None]).sum(1)*hd[:,None]
+        if q in('coat','skin'):e=roomy(e,p,*ROOM[q])
+        elif q in ROOM: # what lies on the coat goes with the coat
+            di,ci=ON[q];wc=1/(di+.004)**2;wc/=wc.sum(1,keepdims=True);r=np.minimum(1,ROOM[q][3]*3)[:,None]*(1-sm_(.02,.05,di[:,0]))[:,None];e=e*(1-r)+(ecoat[ci]*wc[...,None]).sum(1)*r
+        if q=='coat':ecoat=e
+        s=max(.001,np.abs(e).max());o[q]=dict(s=round(float(s),5),d=b64(np.round(e/s*127).astype('i1')))
+    OUTJ[n]=o;print(n,'biggest change cm',{q:round(v['s']*100,1) for q,v in o.items()})
+json.dump(OUTJ,open(f,'w'),separators=(',',':'));print(os.path.getsize(f)//1024,'KB')
