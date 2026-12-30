@@ -224,7 +224,7 @@ ORDERS UPDATE
 - Three ways, all at the same time: hold Alt and point with the mouse, then let go; Alt + 1 to 5; F1 to F5. B does the same as Alt. Right click, middle click or letting go in the middle cancels. Spells, the mix and the staff do not react while Alt or B is held.
 - Time runs at a quarter of its speed while the wheel is open (slowWheel in WAR.rules; 1 turns it off, for co-op). Quick orders do not slow time.
 - The mage calls every order aloud, in the voice chosen on the creation screen (ElevenLabs): Lily, Sarah or Laura for a woman, George, Harry or Callum for a man. There is one recording for each voice, warrior and order: voices/lily/call_dorn_charge.ogg and so on. tools/build.py puts every folder in voices into the page; VOX in src.html says who can choose which. A missing sound changes nothing.
-- The uncut recordings are the .mp3 files in voices; they are not in the game. Laura, the third woman's voice, is cut and joined from one short sample (voices/laura_sample.mp3): she has every order but Taunt, where she only calls the name until it is recorded.
+- The uncut recordings are the .mp3 files in voices; they are not in the game. Laura, the third woman's voice, is cut and joined from one short sample (voices/laura_sample.mp3): Taunt was recorded later (voices/laura_taunt.mp3).
 - The frame above your own bars shows the warrior's name, level, health and order.
 - Orders change where a warrior stands and whom they attack, never how hard they hit. Their numbers are in WAR (hold, guard, retreat); the behaviour is warWill() in src.html, the keys, the wheel and the frame are the block "orders: keys, wheel, calls and the party frame".
 
