@@ -1473,14 +1473,14 @@ function item(k){if(duel)return toast('No potions in a friendly duel.');if(!S.it
 /* ---------- staff fighting. The moves themselves are animated in blender/mage.blend ---------- */
 const MV=(()=>{const e=$('p-moves'),d=e?JSON.parse(e.textContent):{};for(const k in d){const b=atob(d[k].f),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const q=new Int16Array(u.buffer);d[k].f=Array.from({length:q.length/67},(_,r)=>Float32Array.from({length:67},(_,i)=>q[r*67+i]/(i<64?32767:8192)))}return d})();
 // m damage, r reach, a how wide (cosine), p push, s stop, go lunge, w the frame the whoosh starts on, so that it is loudest while the staff is fastest, k how deep it sounds
-const FIGHT={attack1:{w:4,k:0,m:1,r:3.2,a:0,p:4,s:.045,go:4.5},attack2:{w:5,k:1,m:1.1,r:3.2,a:0,p:4,s:.045,go:4.5},attack3:{w:7,k:0,m:.8,r:3.5,a:-.35,p:6,s:.04,go:3.5},attack4:{w:11,k:2,m:2,r:3.9,a:.1,p:13,s:.1,go:5,slam:3.4,stun:.7},thrust:{w:4,k:0,m:1.6,r:4.5,a:.8,p:11,s:.07,go:11,stun:.4},plunge:{w:6,k:2,m:2.3,r:4.2,a:-1,p:12,s:.11,go:0,slam:4.2,stun:.9}},CHAIN=['attack1','attack2','attack3','attack4'],MRATE=39;
+const FIGHT={attack1:{w:4,k:0,m:1,r:3.2,a:0,p:4,s:.045,go:4.5},attack2:{w:5,k:1,m:1.1,r:3.2,a:0,p:4,s:.045,go:4.5},attack3:{w:7,k:0,m:.8,r:3.5,a:-.35,p:6,s:.04,go:3.5},attack4:{w:11,k:2,m:2,r:3.9,a:.1,p:13,s:.1,go:5,slam:3.4,stun:.7},thrust:{w:4,k:0,m:1.6,r:4.5,a:.8,p:11,s:.07,go:11,stun:.4},plunge:{w:10,k:2,m:2.3,r:4.2,a:-1,p:12,s:.11,go:0,slam:4.2,stun:.9}},CHAIN=['attack1','attack2','attack3','attack4'],MRATE=39;
 function swing(){if(P.dead||P.roll>0||P.climb||P.swim||ch||P.castT>.25)return;if(P.sw>0){P.buf=.35;return}P.castT=0;
- if(!P.on){if(P.pos.y-floorY(P.pos.x,P.pos.z)<1)return;P.glide=0;P.noGlide=1;P.v.x*=.4;P.v.z*=.4;P.v.y=max(2,min(P.v.y,4));return move('plunge')}
+ if(!P.on){if(P.pos.y-floorY(P.pos.x,P.pos.z)<.35&&P.v.y<1)return;P.glide=0;P.noGlide=1;P.v.x*=.4;P.v.z*=.4;P.v.y=max(2.6,min(P.v.y,4));return move('plunge')}
  move(P.speed>5?'thrust':CHAIN[P.combo=P.cd>0?(P.combo+1)%4:0])}
 function move(n){const F2=FIGHT[n],q=MV[n];P.mv=n;P.mt=0;P.hi=0;P.sw=q.n/MRATE;P.cd=P.sw+.55;P.buf=0;P.mp0=P.ml?P.ml.slice():null;P.mb=0;press('s_a');const t=aim(7);P.mg=t;if(t)P.face=atan2(t.x-P.pos.x,t.z-P.pos.z);else{const[x,z]=wish();if(x||z)P.face=atan2(x,z)}const d=t?flat(t)-t.F.r:9,l=t?min(F2.go*2.2,cl(d-1.7,0,4.5)*7):F2.go;if(n!=='plunge'){P.v.x=sin(P.face)*l;P.v.z=cos(P.face)*l}P.wh=0}
 // runs with the hero's own step. Hits land on the frames marked "hit" in Blender
 function swingStep(dt){const q=MV[P.mv],F2=FIGHT[P.mv],v=P.v;if(!q){P.sw=0;return}P.buf=max(0,(P.buf||0)-dt);if(!P.wh&&P.mt>=F2.w){P.wh=1;play('swing',F2.k)}
- if(P.mv==='plunge'&&!P.on){if(P.mt<8.5)P.mt=min(8.5,P.mt+dt*MRATE);if(P.mt>4)v.y=min(v.y,-19);if(P.swim)P.sw=0;return}
+ if(P.mv==='plunge'&&!P.on){const f0=P.pos.y-max(0,floorY(P.pos.x,P.pos.z)),left=f0/max(4,-v.y)*MRATE;P.mt=min(P.mt+dt*MRATE*(P.mt<9?1.3:1),max(9,min(12.4,12.6-left)));if(P.mt>8.4)v.y=min(v.y,-19);else v.y=max(v.y,-1);P.sw=max(P.sw,.3);if(P.swim)P.sw=0;return}
  P.mt+=dt*MRATE;P.sw=max(0,(q.n-P.mt)/MRATE);const k=min(1,dt*7);v.x*=1-k;v.z*=1-k;const last=q.hit[q.hit.length-1];
  if(P.hi<q.hit.length&&P.mt>=q.hit[P.hi]){P.hi++;landHit(F2,P.hi===q.hit.length)}
  if(P.hi>=q.hit.length&&P.mt>last+3){if(P.buf>0){P.sw=0;swing()}else if(P.mt>last+6&&hypot(...wish())>0)P.sw=0}}
@@ -1488,7 +1488,7 @@ function landHit(F2,end){let n=0;const pn=S.path||'fire',vm=P.veil>0?3:1,p=P.pos
   hurtFoe(f,dm,'',{push:pn==='gravity'?-2:F2.p,from:p,col:EL[pn].c,ult:pn==='arcane'?9:6,stun:max(F2.stun||.22,pn==='storm'&&random()<.18?.8:0),e:pn==='stone'||pn==='shield'?null:{[pn]:1}});puffE(pn,f.x,f.y+f.F.h*.5,f.z,{n:9,sp:4,up:2,life:.5},1.1);flash(f.x,f.y+f.F.h*.5,f.z,EL[pn].c,F2.m>1.5?5:3);
   ({water:()=>heal(S.mh*.012,1),life:()=>heal(S.mh*.018,1),wild:()=>P.regen=4,stone:()=>P.sh=min(S.mh*.4,P.sh+S.pow*.22),shield:()=>P.sh=min(S.mh*.5,P.sh+S.pow*.3),wind:()=>S0=min(S.ms,S0+7),shadow:()=>heal(dm*.13,1),light:()=>S.mp=min(S.mm,S.mp+3)})[pn]?.()}
  if(n){P.veil=0;hitstop=F2.s;S.mp=min(S.mm,S.mp+4);thump(F2.s*2)}
- if(F2.slam){const x=p.x+sin(P.face)*(P.mv==='plunge'?.6:1.9),z=p.z+cos(P.face)*(P.mv==='plunge'?.6:1.9),y=on2(x,z).y,r=F2.slam;ringWall(x,z,r,.9,'wind',EL[pn].c,'#fff',.45,{spin:6});dust(x,y+.2,z,10,'#cdb998',1.5);chunks(x,y+.2,z,5,'#a48d74',.8,6);for(let i=0;i<8;i++){const a=i*.785;puffE(pn,x+cos(a)*1.2,y+.4,z+sin(a)*1.2,{n:2,vx:cos(a)*6,vz:sin(a)*6,drag:2,life:.7},1.3)}mark(pn,x,z,r*.6,8);wreck(x,z,r*.8,1,{p:8});play('stone',.7);play(pn+'_hit');thump(.22);ripple(x,y+.6,z,.45,.35)}}
+ if(F2.slam){const x=p.x+sin(P.face)*(P.mv==='plunge'?1.25:1.9),z=p.z+cos(P.face)*(P.mv==='plunge'?1.25:1.9),y=on2(x,z).y,r=F2.slam;ringWall(x,z,r,.9,'wind',EL[pn].c,'#fff',.45,{spin:6});dust(x,y+.2,z,10,'#cdb998',1.5);chunks(x,y+.2,z,5,'#a48d74',.8,6);for(let i=0;i<8;i++){const a=i*.785;puffE(pn,x+cos(a)*1.2,y+.4,z+sin(a)*1.2,{n:2,vx:cos(a)*6,vz:sin(a)*6,drag:2,life:.7},1.3)}mark(pn,x,z,r*.6,8);wreck(x,z,r*.8,1,{p:8});play('stone',.7);play(pn+'_hit');thump(.22);ripple(x,y+.6,z,.45,.35)}}
 // ---- everything the hero does on the ground comes from Blender clips: standing, walking, running, casting, fighting
 const MB=['b','torso','head','L0','L1','N0','N1','F0','F1','A0','A1','E0','E1','H0','H1'],LOWER=new Set(['b','L0','L1','N0','N1','F0','F1']),mq=new THREE.Quaternion(),boneOf=(h,n)=>n.length===2?h[n[0]][+n[1]]:h[n],cA=new Float32Array(67),cB=new Float32Array(67),cC=new Float32Array(67),cR=new Float32Array(67);
 // blend clip pose b into pose a by k: 16 turns, then where the hips are
@@ -1834,12 +1834,12 @@ const petalG=(()=>{const s=new THREE.Shape();s.moveTo(0,0);s.quadraticCurveTo(.3
 function newSpell(s,pw,slot){const e=S.path,m={...mixOf([e]),f:s.x,sp:s,pw,k:s.m,mp:0,pair:null},me=!!s.me||!!(P.tap&&s.tap),q=me?{x:P.pos.x,z:P.pos.z}:sight();P.tap=0;if(s.leech||s.push)m.o={...(s.leech?{leech:s.leech}:{}),...(s.push?{push:s.push}:{}),...(s.holy?{holy:s.holy}:{})};P.cast={sty:e,slot,L:P.castT};P.veil=0;const w=tip();puffE(e,w.x,w.y,w.z,{n:s.big?20:7,sp:3,life:.6},s.big?1.4:.8);glow(w.x,w.y,w.z,m.col,s.big?6:3);SHAPE[s.x](m,me,q)}
 MV.wind_dash={...MV.wind_e,f:[1,3,5,6,6,6,6,6,6,6,6,6,6].map(i=>MV.wind_e.f[i]),n:12,hit:[2]};
 // Gravity: E throws the mage up, E again in the air slams down. The slam takes half off the damage of the fall
-MV.slam_air={...MV.plunge,f:MV.plunge.f.slice(0,9),n:8,hit:[99],loop:0};MV.slam={...MV.gravity_v,f:MV.gravity_v.f.slice(25),n:MV.gravity_v.n-25,hit:[7]};
+MV.slam_air={...MV.plunge,f:MV.plunge.f.slice(0,10),n:9,hit:[99],loop:0};MV.slam={...MV.gravity_v,f:MV.gravity_v.f.slice(25),n:MV.gravity_v.n-25,hit:[7]};
 const canSlam=()=>S.path==='gravity'&&P.sl&&!P.on&&!P.slam&&!P.dead&&!P.swim&&!P.climb;
 function slamKey(){if(mode!=='play'||S?.path!=='gravity')return 0;if(P.rel&&P.cm==='gravity_e')return 1;if(!canSlam())return!!P.slam;P.sb=1;return 1}
 function slamStep(dt){const v=P.v,p=P.pos;if(P.swim||P.climb||P.dead||P.on&&P.sl&&time-P.sl>.2)P.sl=P.sb=P.slam=0;
  if(P.sb&&canSlam()&&time-P.sl>.3){P.sb=0;P.slam=.0001;P.sw=0;P.roll=0;P.dash=0;glOff();P.glide=0;P.noGlide=1;P.y0=p.y;castMove('slam_air');play('gravity_e');sigil(p.x,p.z,6,'#a79cff',.7);ripple(p.x,p.y+1,p.z,.5)}
- if(!P.slam)return;P.slam+=dt;P.cc=.3;P.castT=.3;P.cm='slam_air';P.cmt=min(P.cmt,7-dt*30);v.x*=1-min(1,dt*9);v.z*=1-min(1,dt*9);v.y=P.slam<.14?1.2:-40;
+ if(!P.slam)return;P.slam+=dt;P.cc=.3;P.castT=.3;P.cm='slam_air';P.cmt=min(P.cmt,9-dt*30);v.x*=1-min(1,dt*9);v.z*=1-min(1,dt*9);v.y=P.slam<.14?1.2:-40;
  if(P.slam>.14)for(let i=0;i<2;i++)mist(p.x+(random()-.5)*.9,p.y+1+random()*2.2,p.z+(random()-.5)*.9,{tile:7,c:'#c9c0ff',c2:'#2a1a78',add:.4,s:.7,s2:.2,up:3,life:.35,spin:6})}
 function slamLand(drop){const p=P.pos,far=max(0,P.y0-p.y),r=6+min(3,far*.12),m={...mixOf(['gravity']),pw:S.pow*1.05*ePow({gravity:1}),mp:0,pair:null};P.slam=P.sl=P.sb=0;P.cc=.4;P.castT=.4;castMove('slam');
  const y=on2(p.x,p.z).y;for(const f of nearM(p.x,p.z,r)){f.lft=min(f.lft||0,.05);hitF(f,m,1.3+min(1.1,far*.05),{from:{x:p.x,z:p.z},push:9,stun:1.1})}
@@ -1900,7 +1900,7 @@ function heroStep(dt){duckStep(dt);windEase(dt);slamStep(dt);const p=P.pos,v=P.v
   const onWall=P.climb||P.cw>.5,wallWay=hypot(travelDist,p.y-oldY);if(onWall&&dt>0){P.wx=(p.x-oldX)/dt;P.wy=(p.y-oldY)/dt;P.wz=(p.z-oldZ)/dt}
   P.phase=(before+(onWall?wallWay*2*PI/(MV.climb.stride*HK()*lerp(1,1.22,sm(1.7,2.8,wallWay/max(dt,.001)))):travelDist*PI/(P.swim?2:stride)))%(2*PI);
   if(floor(before/PI)!==floor(P.phase/PI)){
-   if(P.swim)play('swim');else if(gy<0)play('swim');
+   if(P.swim){/* swimPose does it, with the hands */}else if(gy<0)play('swim');
    else if(P.climb||P.cw>.5)play('grab');else{const b=biome(p.x,p.z),run=P.speed>4.5?1:P.cq?.25:.7;play('step',!onLand?'wood':gy<1.6&&hypot(p.x,p.z)>150?'sand':b==='mead'&&st>.75?'rock':b,run)}
   }
  }
@@ -1952,6 +1952,15 @@ function rollPose(h,dt){const on=P.roll>0,q=MV.roll;if(!on)P.rf=P.cw>0||P.swim||
  clipAt('roll',P.rt,rA);const a=on?sm(0,.15,ROLL-P.roll):1;if(a<1&&P.ra)blend(P.ra,rA,a,rA);const w=on?1:sm(0,1,P.rf);wear(h,rA,w,w,2);if(!on)return;
  // on a slope the whole roll leans with the ground
  const p=P.pos,X=P.rx*.7,Z=P.rz*.7,t=cl(atan2(floorY(p.x+X,p.z+Z)-floorY(p.x-X,p.z-Z),1.4),-.6,.6);P.rs=lerp(P.rt<2?0:P.rs||0,P.on?t:0,min(1,dt*14));ftQ.setFromAxisAngle(axX,-P.rs*sm(1,8,P.rt)*(1-sm(26,35,P.rt)));h.b.position.applyQuaternion(ftQ);h.b.quaternion.premultiply(ftQ)}
+// in the water: upright and treading while still, breaststroke at an easy pace, front crawl in a hurry. The strokes are a real swimmer's (tools/mage_moves.py); the staff hangs across the back
+const swV=V(),swA=new Float32Array(67),swB=new Float32Array(67),swM=new THREE.Matrix4();
+function swimPose(h,dt){P.wm=cl((P.wm||0)+(P.swim?dt*5:-dt*7));if(!P.wm)return;if(P.dead){P.wm=0;return}const v=P.speed||0,f=(P.phase||0)/(2*PI);P.wk=lerp(P.wk||0,sm(.25,1.3,v),min(1,dt*6));P.wr=lerp(P.wr||0,sm(2.15,2.8,v),min(1,dt*5));
+ clipAt('tread',time*22,swA);if(P.wk>.001){clipAt('breast',f*MV.breast.n,swB);if(P.wr>.001)blend(swB,clipAt('crawl',f*MV.crawl.n,cR),P.wr);blend(swA,swB,P.wk)}
+ // a hand goes in, the legs kick: splash and sound
+ if(P.swim&&P.wk>.5){const f1=P.wf??f,past=a=>f1!==f&&(f1<f?f1<a&&a<=f:f1<a||a<=f),crawl=P.wr>.5;P.wf=f;const at=(o,n,up)=>{o.getWorldPosition(swV);spark({x:swV.x+sin(P.face)*.1,y:.03,z:swV.z+cos(P.face)*.1},'#d8f3f3',n,1.5,up,.35)};
+  if(crawl){if(past(.34)){at(h.H[1],9,2);play('swim')}if(past(.84)){at(h.H[0],9,2);play('swim')}for(const q of[.05,.38,.71])for(const i of[0,1])if(past((q+i*.17)%1))at(h.F[i],6,1.7)}else{if(past(.12))play('swim');if(past(.82)){at(h.F[0],5,1.1);at(h.F[1],5,1.1)}}}else P.wf=f;
+ swA[65]+=.012*sin(time*1.9)-(h.B.legs?.dn||0)/1.12;if(P.wm<.25||!P.wo)(P.wo||(P.wo=new Float32Array(67))).set(swA);else blend(P.wo,swA,min(1,dt*17));const w=sm(0,1,P.wm);wear(h,P.wo,w,w,1);
+ hero.updateMatrixWorld(true);swM.copy(h.staff.parent.matrixWorld).invert().multiply(h.torso.matrixWorld);cS.set(.04,.04,-.185).applyMatrix4(swM);h.staff.position.lerp(cS,w);cQ.setFromRotationMatrix(swM).multiply(gQ.setFromEuler(cE.set(0,PI,-.5,'YXZ')));cE.order='XYZ';h.staff.quaternion.slerp(cQ,w)}
 function pose(dt){const p=P.pos,h=hero.p,v=P.speed||0;shouldersBack();hero.position.copy(p);hero.rotation.set(0,P.face,0);if(P.swim)hero.position.y+=1.05-(1.05-(h.B.legs?.dn||0))*HK();h.staff.position.copy(stP);clingTo(dt);h.tuck=P.roll>0?.7*sm(.05,.3,1-P.roll/ROLL)*sm(0,.4,P.roll/ROLL):0;for(const i of[0,1]){h.N[i].rotation.set(0,0,0);h.F[i].rotation.set(0,0,0);h.E[i].rotation.set(0,0,0)}strut(hero,time,v,!P.on&&!P.swim&&!(P.roll>0));h.staff.scale.setScalar(1-(h.B.low||0)/.96);h.staff.rotation.set(.1+cl(v/11)*.55-h.A[1].rotation.x-h.E[1].rotation.x-h.b.rotation.x,0,0);h.staff.position.x=0;
  goPose(h,dt);
  airPose(h,dt);glidePose(h,dt);
@@ -1959,16 +1968,7 @@ function pose(dt){const p=P.pos,h=hero.p,v=P.speed||0;shouldersBack();hero.posit
   climbPose(h,k);
   // the staff hangs across the back, so both hands are free
   hero.updateMatrixWorld(true);cM.copy(h.staff.parent.matrixWorld).invert().multiply(hero.matrixWorld);cS.set(.05,1.12,-.29).applyMatrix4(cM);h.staff.position.lerp(cS,k);cQ.setFromRotationMatrix(cM).multiply(gQ.setFromEuler(cE.set(0,PI,-.5,'YXZ')));cE.order='XYZ';h.staff.quaternion.slerp(cQ,k)}
- if(P.swim){
-  const k=cl(h.sv/2),tilt=.28+.76*k;
-  h.b.rotation.x=tilt;{const y=1-(h.B.legs?.dn||0);h.b.position.set(0,y*(1-cos(tilt))+.04*sin(time*3),-y*sin(tilt))}h.head.rotation.x=-tilt*.78;
-  for(let i=0;i<2;i++){
-   const q=time*2+h.ph+i*PI;
-   h.A[i].rotation.set(-1.4+sin(q)*1.3,0,(i?1:-1)*(.65+.44*cos(q)));
-   h.L[i].rotation.x=sin(q*3)*.28;h.N[i].rotation.x=.29+.25*cos(q*3)
-  }
-  h.staff.scale.setScalar(.01)
- }
+ swimPose(h,dt);
  rollPose(h,dt);
 
  h.cast=P.castT>0;mvPose(h,dt);groundFeet(h,dt);if(!(P.dead||P.climb||P.swim||P.glide||P.cw>.3))kneesRight(h,KNEE.w??sm(0,1,max(P.mw||0,P.jw||0,P.rf||0,P.roll>0?1:0)),dt);
