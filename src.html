@@ -154,7 +154,17 @@ const CAMPS=[[-30,150,['mire']],[48,150,['reed']],[-95,140,['moth','mire']],[20,
 const LOOK={hero:{body:'hero',staff:1,plain:1,eye:'#6b4a2a',coat:'#a8452f',trim:'#d9b98a',hair:'#4a2b30'},bram:{body:'bram',hat:'#c2a468',shield:1,eye:'#4a3220',coat:'#6f5a34',trim:'#c9b27c',hair:'#8f867a'},isk:{body:'isk',heron:1,skin:'#d5dde0',coat:'#3d5a85',trim:'#c9d0d6',belt:'#2e2a2c'},
 maro:{body:'maro',eye:'#5f6f7a',coat:'#4a3f5e',trim:'#a99468',hair:'#d9d4cb'},odile:{body:'odile',hat:'#d0b980',band:'#2f5f63',eye:'#4f7f6a',coat:'#356a70',trim:'#d3c5a4',hair:'#7d3d26'},pell:{body:'pell',eye:'#4a2f1a',coat:'#b98a35',trim:'#4d3426',hair:'#1f1718'},
 dorn:{body:'dorn',axe:1,plain:1,eye:'#5c7a68',coat:'#1f5358',trim:'#927a56',hair:'#a34a1e',pants:'#55565c',boot:'#3a2a21',belt:'#5b3a22',metal:'#9aa1a9',under:[.03,.47,.53]}};
-const NPCS=[{id:'maro',n:'Maro',x:3,z:198},{id:'odile',n:'Odile',x:-14,z:222},{id:'pell',n:'Pell',x:18,z:193},{id:'bram',n:'Bramwen',x:-66,z:103},{id:'isk',n:'Isk',x:98,z:-71}];
+// Where each warrior lives while not following the mage. Plain data, no drawing. x,z: middle of the home. r: how far they go (m).
+// roams: 0 stays with the spots, 1 mostly wanders. v: walking speed (m/s). pause: seconds between walks. step: length of two steps (m) = step[0]+step[1]*speed.
+// spots: [x, z, way they look (0 = south, PI/2 = east), what they do there]. do: how long each thing takes (s). Things: tend, draw, look, stand (and practise, belt for Dorn).
+const HOME={
+bram:{x:-61,z:107.5,r:14,roams:.15,v:.92,pause:[4,13],step:[.5,.62],do:{tend:[12,26],look:[6,14]},
+ spots:[[-60.5,104.5,3.14,'tend'],[-57,107,1.57,'tend'],[-61,111.5,0,'tend'],[-65.8,111.2,-.9,'tend'],[-58.8,109.8,.9,'look'],[-65.5,102.5,-2.4,'look'],[-68.5,106.5,-1.9,'look']]},
+isk:{x:91,z:-62,r:33,roams:.35,v:1.16,pause:[3,9],step:[.55,.6],do:{draw:[14,30],look:[8,18]},
+ spots:[[90,-60,.1,'look'],[83.5,-60,-.5,'draw'],[87,-62.5,.5,'draw'],[92.5,-62,.9,'look'],[99,-71,1,'draw'],[104.5,-77,1.4,'look'],[97,-69.5,.8,'look'],[84,-71,-1.6,'look'],[101.3,-83.6,2.4,'draw'],[88,-85,3,'look']]},
+// Dorn has no body and no place yet: give him x and z here, and an entry in NPCS and LOOK
+dorn:{x:null,z:null,r:9,roams:.4,v:.85,pause:[3,10],step:[.42,.5],do:{practise:[8,20],belt:[6,16]},spots:[]}};
+const NPCS=[{id:'maro',n:'Maro',x:3,z:198},{id:'odile',n:'Odile',x:-14,z:222},{id:'pell',n:'Pell',x:18,z:193},{id:'bram',n:'Bramwen',x:HOME.bram.x,z:HOME.bram.z},{id:'isk',n:'Isk',x:HOME.isk.x,z:HOME.isk.z}];
 
 /* ---------- land ---------- */
 const hs=(x,y)=>{const n=sin(x*127.1+y*311.7)*43758.5453;return n-floor(n)};
@@ -485,7 +495,7 @@ const rough={};function beast(i){const g=new THREE.Group(),p=g.p={w:[]};
 /* ---------- state ---------- */
 let S=null,mode='title',time=0,day=.36,yaw=0,pit=.28,talkNext=null,lock=null,foes=[],shots=[],pals=[],pops=[],slow=0,shake=0,hitstop=0,boss=null,toastT=0,moved=0;
 const K={},P={v:V(),pos:V(),face:PI,air:0,on:1,roll:0,inv:0,combo:0,sw:0,hitDone:1,cd:0,climb:0,glide:0,swim:0,sh:0,safe:V(),tired:0,hurtT:0},dressed={};let hero=person(LOOK.hero);scene.add(hero);hero.visible=false;function dress(k){const q=PATHS[k];if(!q)return;scene.remove(hero);hero=dressed[k]??=person({...LOOK.hero,coat:q.coat,trim:q.trim});hero.p.lt.color.set(C('#ffb866').lerp(C(q.c),.45));scene.add(hero);hero.visible=true}
-const people=NPCS.map(q=>{const g=person(LOOK[q.id]);g.position.set(q.x,ground(q.x,q.z),q.z);scene.add(g);solid(q.x,q.z,.5);return{...q,g}});
+const people=NPCS.map(q=>{const g=person(LOOK[q.id]);g.position.set(q.x,ground(q.x,q.z),q.z);scene.add(g);return{...q,g,sol:solid(q.x,q.z,.5)}});
 const chests=[],shards=[];
 {const cp=[[-14,226],[46,170],[-105,108],[-190,-20],[-140,90],[120,95],[205,40],[150,-20],[40,60],[-30,-20],[-100,-90],[70,-100],[-20,-140],[40,-150],[200,80]];cp.forEach(([x,z],i)=>{for(let k=0,X=x,Z=z;k<900;k++){const r=k*.05,a=k*2.4,u=X+cos(a)*r,v=Z+sin(a)*r,h=ground(u,v);if(h>.8&&max(abs(ground(u+1.2,v)-h),abs(ground(u-1.2,v)-h),abs(ground(u,v+1.2)-h),abs(ground(u,v-1.2)-h))<.5){x=u;z=v;break}}const y=max(ground(x,z),.1),g=new THREE.Group();mesh(G.box(1.2,.7,.8),'#8c5434',g,0,.35,0);const l=mesh(G.cyl(.42,.42,1.2),'#b0703f',g,0,.72,0);l.rotation.z=PI/2;mesh(G.box(.2,.3,.1),lit('#ffd587'),g,0,.6,.44);g.position.set(x,y,z);scene.add(g);chests.push({i,x,z,y,l,g})});
  for(let i=0,k=0;k<18&&i<999;i++){const x=(hs(i,71)-.5)*460,z=(hs(i,72)-.5)*460,y=ground(x,z);if(y<2||hypot(x,z)>235||shards.some(s=>hypot(s.x-x,s.z-z)<55))continue;const m=mesh(new THREE.OctahedronGeometry(.42),lit('#ffe28a'),scene,x,y+1.2,z);shards.push({i:k++,x,y:y+1.2,z,m})}}
@@ -1757,7 +1767,7 @@ let mapImg=null;function drawMap(){const c=$('map');if(!c)return;const x=c.getCo
  x.font='20px sans-serif';x.fillText('50 m',65,675);x.fillRect(39,685,50*q,3);
  x.font='bold 25px Georgia';
  for(const l of LAMPS){const[a,b]=to(l.x,l.z),o=S.lamps[l.id];x.fillStyle=o?'#ffe08a':'#38304a';x.strokeStyle='#fff6e0';x.lineWidth=2;x.beginPath();x.arc(a,b,10,0,7);x.fill();x.stroke();x.lineWidth=4;x.strokeStyle='#0d2d38';const tx=cl(a,112,n-112);x.strokeText(l.n,tx,b-21);x.fillStyle='#fff6e0';x.fillText(l.n,tx,b-21)}
- const[a,b]=to(P.pos.x,P.pos.z);x.save();x.translate(a,b);x.rotate(-yaw);x.scale(1.65,1.65);x.fillStyle='#ff6a48';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(0,-10);x.lineTo(7,8);x.lineTo(0,4);x.lineTo(-7,8);x.closePath();x.fill();x.stroke();x.restore()}
+ roamMap(x,to);const[a,b]=to(P.pos.x,P.pos.z);x.save();x.translate(a,b);x.rotate(-yaw);x.scale(1.65,1.65);x.fillStyle='#ff6a48';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(0,-10);x.lineTo(7,8);x.lineTo(0,4);x.lineTo(-7,8);x.closePath();x.fill();x.stroke();x.restore()}
 function open(h){mode='panel';free();$('hint').hidden=true;$('panel').hidden=false;$('panel').innerHTML=`<div role="dialog">${h}</div>`;($('panel').querySelector('.go')||$('panel').querySelector('button'))?.focus();drawMap()}
 const TABS=[['map','Map','map','#ffb84a'],['mage','Mage','mage','#ff7d8a'],['book','Spells','book','#8fb4ff'],['set','Settings','gear','#7fdc9a'],['keys','Controls','keys','#d3a4ff']];
 let tabN='map';const sheet=(t,body)=>{tabN=t;open(`<div class="tabs">${TABS.map(([k,n,i,c])=>`<button data-tab="${k}" class="${k===t?'on':''}" style="--c:${c}"><span>${ic(i)}</span>${n}${k==='mage'&&S.pts?` (${S.pts})`:''}</button>`).join('')}<button class="go" data-x>Resume</button></div>${body}`)};
@@ -1812,6 +1822,90 @@ let ctrlT=-1e9;addEventListener('beforeunload',e=>{if(S)save();if(mode==='play'&
 gl.addEventListener('wheel',e=>{if(mode!=='play')return;e.preventDefault();opt.zoom=cl(opt.zoom*exp(cl(e.deltaY,-120,120)*.0013),2.6,20);keep()},{passive:false});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code==='KeyQ'&&qAim){P.tap=performance.now()-qAim<220;qAim=0;if(mode==='play')pathCast('v')}if(e.code==='KeyF'&&fAim){fAim=0;if(mode==='play')cast()}if(e.code==='ControlLeft')ctrlT=performance.now()});addEventListener('blur',()=>{for(const k in K)K[k]=0;edge=qAim=fAim=0});$('talk').onclick=()=>talkNext?.();
 
+/* ---------- warriors at home: they walk, pause and work around their own place (data: HOME) ---------- */
+// straw hives in front of the places where Bramwen tends them
+{const g=new THREE.Group(),st=pbr('straw','#c9a65c'),wd=pbr('wood','#6d4b30'),dk=pbr('wood','#2a1c12');for(const[a,b,f,w]of HOME.bram.spots)if(w==='tend'){const x=a+sin(f)*.86,z=b+cos(f)*.86,y=ground(x,z);
+ mesh(new THREE.LatheGeometry([[0,.52],[.05,.515],[.13,.475],[.17,.45],[.19,.4],[.235,.37],[.24,.3],[.275,.26],[.275,.18],[.295,.13],[.295,.02],[.27,0],[0,0]].reverse().map(a=>new THREE.Vector2(...a)),28),st,g,x,y+.68,z).rotation.y=f;mesh(new THREE.CylinderGeometry(.36,.36,.05,20),wd,g,x,y+.655,z);
+ for(let i=0;i<3;i++){const e=i*PI*2/3+f;mesh(new THREE.CylinderGeometry(.028,.036,.8,8),wd,g,x+sin(e)*.24,y+.25,z+cos(e)*.24)}const h=mesh(new THREE.CylinderGeometry(.035,.035,.02,10),dk,g,x-sin(f)*.292,y+.75,z-cos(f)*.292);h.rotation.set(PI/2,f,0,'YXZ');solid(x,z,.36,y+1.2)}fuse(g);scene.add(g)}
+const roamV=(r,a)=>lerp(a[0],a[1],random()**1.4)*r;
+// Is this a bad place to walk? 2: water, steep ground, an edge, a wall. 1: outside the home or near enemies. 0: fine.
+function roamBad(q,x,z){const h=ground(x,z);if(h<.6||hypot(...slope(x,z))>.52)return 2;
+ for(let i=0;i<4;i++)if(abs(ground(x+(i<2?i*2.8-1.4:0),z+(i>1?i*2.8-7:0))-h)>1.05)return 2;
+ for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const e of SOL.get(floor(x/8)+a+','+(floor(z/8)+b))||[])if(e!==q.sol&&h<e[3]&&hypot(x-e[0],z-e[1])<e[2]+.4)return 2;
+ for(const c of chests)if(abs(c.x-x)<1.1&&abs(c.z-z)<1.1)return 2;
+ const H=HOME[q.id];if(hypot(x-H.x,z-H.z)>H.r)return 1;for(const f of q.rm.foes)if(!f.dead&&(hypot(x-f.hx,z-f.hz)<9||hypot(x-f.x,z-f.z)<4.5))return 1;return 0}
+// A straight walk is fine if nothing on it is bad. It may start outside the home or near enemies, but then only leads away from them.
+const roamFoe=(q,x,z)=>q.rm.foes.reduce((m,f)=>f.dead?m:min(m,hypot(x-f.hx,z-f.hz)),99);
+function roamLine(q,x0,z0,x1,z1){const d=hypot(x1-x0,z1-z0),n=Math.ceil(d/.4)||1;let ok=0,e=roamFoe(q,x0,z0);for(let i=1;i<=n;i++){const x=lerp(x0,x1,i/n),z=lerp(z0,z1,i/n),b=roamBad(q,x,z);if(b>1&&i*.4>.9||b&&ok)return 0;if(b){const c=roamFoe(q,x,z);if(c<9&&c<e-.01)return 0;e=c}else ok=1}return ok}
+function roamSolid(q,x,z){const e=q.sol,a=sk(e[0],e[1]),b=sk(x,z);if(a!==b){const l=SOL.get(a);l.splice(l.indexOf(e),1);(SOL.get(b)||SOL.set(b,[]).get(b)).push(e)}e[0]=q.x=x;e[1]=q.z=z}
+function roamPut(q,x,z,a){const r=q.rm;q.g.position.set(x,floorY(x,z),z);if(a!=null)q.g.rotation.y=a;roamSolid(q,x,z);r.path=[];r.v=r.w=0;r.wait=1+random()*4;r.act='stand';r.feet=null}
+function roamNew(q){q.sol[3]=99;q.rm={foes:[],path:[],v:0,w:0,wait:2+random()*4,act:'stand',spot:-1,far:0,tries:0,look:0,lk:0,lt:0,gw:0,sh:0,sx:0,py:0,hello:0,tick:0,t:0,pace:1,feet:null,ph:0,arm:[0,0]};roamSolid(q,q.g.position.x,q.g.position.z);return q.rm}
+// a warrior who joined the mage: nothing here touches them, only the place they stood on becomes free
+function roamOff(){for(const q of pals)if(q.rm){const p=q.g.p;q.sol[3]=-999;q.rm=null;if(p.chart)p.chart.visible=false;for(const i of[0,1]){p.N[i].rotation.set(0,0,0);p.F[i].rotation.set(0,0,0);p.E[i].rotation.set(0,0,0)}}}
+function roamMap(x,to){for(const q of people)if(HOME[q.id]&&!pals.includes(q)){const[a,b]=to(q.g.position.x,q.g.position.z);x.fillStyle='#7fe0b0';x.strokeStyle='#0d2d38';x.lineWidth=2;x.beginPath();x.arc(a,b,6,0,7);x.fill();x.stroke();x.font='bold 19px Georgia';x.lineWidth=4;x.strokeText(q.n,a,b+25);x.fillStyle='#d9ffe9';x.fillText(q.n,a,b+25)}}
+// choose the next walk: one try at a time, so it never costs a frame
+function roamPlan(q){const H=HOME[q.id],r=q.rm,o=q.g.position,home=hypot(o.x-H.x,o.z-H.z)<=H.r;let x,z,k=-1;
+ if(H.spots.length&&random()>H.roams){k=floor(random()*H.spots.length);if(k===r.spot)return;[x,z]=H.spots[k]}else{const a=random()*7,d=H.r*sqrt(random());x=H.x+sin(a)*d;z=H.z+cos(a)*d}
+ r.tries++;if(home&&hypot(x-o.x,z-o.z)<1.6||roamBad(q,x,z))return;let p=null;
+ if(roamLine(q,o.x,o.z,x,z))p=[[x,z]];else{const a=random()*7,d=2+random()*14,X=(random()<.5?o.x:x)+sin(a)*d,Z=(random()<.5?o.z:z)+cos(a)*d;if(roamLine(q,X,Z,x,z)&&roamLine(q,o.x,o.z,X,Z))p=[[X,Z],[x,z]]}
+ if(p){r.path=p;r.spot=k;r.tries=0;r.act='';r.pace=.9+random()*.2;r.mt=0}}
+function roam(q,dt){const g=q.g,o=g.position,r=q.rm||roamNew(q),H=HOME[q.id],d=S?flat(o):0;if(!S)return strut(g,time,0);
+ if(d>112){r.far+=dt;return}
+ const near=(a,b)=>atan2(sin(a-b),cos(a-b)),at=atan2(P.pos.x-o.x,P.pos.z-o.z);
+ // nobody saw them for a while: they have gone on with their day
+ if(r.far>20||r.tries>240&&d>55){r.foes=foes.filter(f=>!f.dead&&hypot(f.hx-H.x,f.hz-H.z)<H.r+14);for(let i=0;i<9;i++){const s=H.spots[floor(random()*H.spots.length)]||[H.x,H.z,0];if(roamBad(q,s[0],s[1]))continue;roamPut(q,s[0],s[1],s[2]);r.act=s[3]||'stand';r.wait=3+random()*9;r.spot=H.spots.indexOf(s);break}r.tries=0}r.far=0;
+ if((r.tick-=dt)<0){r.tick=.2;if((r.t+=1)%5===1)r.foes=foes.filter(f=>!f.dead&&hypot(f.hx-H.x,f.hz-H.z)<H.r+14);
+  if(r.path.length){const n=r.path[0],D=hypot(n[0]-o.x,n[1]-o.z)||1,m=min(.6,D)/D,here=roamBad(q,o.x,o.z),b=roamBad(q,lerp(o.x,n[0],m),lerp(o.z,n[1],m)),a=g.rotation.y,c=r.v>.1?roamBad(q,o.x+sin(a)*.2,o.z+cos(a)*.2):0;
+   if(b>max(here,0)||c>max(here,1)||(r.mt+=r.v<.08?.2:-r.mt)>4){r.path=[];r.act='stand';r.wait=.6+random()*1.5}}}
+ // the mage comes near: stop and face them. Further away: one look in passing.
+ if(d>17)r.met=0;else if(d<9.5&&!r.met){r.met=1;r.hello=2.2+random()*2.2}r.hello-=dt;r.close=d<(r.close?5.4:4.6);
+ const heed=mode==='talk'&&d<9||r.close||r.hello>0;let want=0,face=null;
+ if(heed)face=at;
+ else if(r.path.length){const[x,z]=r.path[0],D=hypot(x-o.x,z-o.z),a=atan2(x-o.x,z-o.z),e=abs(near(a,g.rotation.y)),last=r.path.length<2;face=a;
+  if(D<(last?.1:.5)||last&&D<.45&&e>.7){r.path.shift();if(!r.path.length){const s=H.spots[r.spot];r.act=s?s[3]:random()<.5?'look':'stand';r.wait=roamV(1,s&&H.do[s[3]]||H.pause);r.face=s?s[2]:null}}
+  else want=min(H.v*r.pace*(1-.25*cl(hypot(...slope(o.x,o.z))*2)),last?max(.14,sqrt(1.1*D)):9)*cl(1.25-e*1.4)}
+ else{if(r.act!=='stand'&&r.act)face=r.face;if((r.wait-=dt)<0&&mode==='play')roamPlan(q)}
+ if(mode!=='play')want=0;r.v+=cl(want-r.v,-1.5*dt,1.1*dt);if(want===0&&r.v<.04)r.v=0;
+ const e=face==null?0:near(face,g.rotation.y),wt=abs(e)<(r.v||r.path.length?.01:.06)?0:cl(e*2.4,-1.7,1.7);r.w+=(wt-r.w)*min(1,dt*7);if(abs(r.w)<.004)r.w=0;g.rotation.y+=r.w*dt;
+ if(r.v){o.x+=sin(g.rotation.y)*r.v*dt;o.z+=cos(g.rotation.y)*r.v*dt;roamSolid(q,o.x,o.z)}o.y=floorY(o.x,o.z);
+ roamPose(q,dt,heed,d<13?cl(near(at,g.rotation.y),-1.1,1.1):null,d)}
+// The body: strut gives breath and blinking. The feet stay planted on the ground and step after the body, so they never slide.
+function roamPose(q,dt,heed,see,far){const g=q.g,p=g.p,r=q.rm,B=p.B.bones,H=HOME[q.id],k=g.scale.x,o=g.position,yw=g.rotation.y,c=cos(yw),s=sin(yw),v=r.v,sk0=p.sk;p.sk=null;strut(g,time,0);p.sk=sk0;if(!dt)return;
+ const rest=(i,a,t)=>{const y=yw+r.w*t,X=B['F'+i][0]*k*.8,Z=B['F'+i][2]*k+a;return[o.x+cos(y)*X+sin(y)*(Z+v*t),o.z+cos(y)*Z-sin(y)*X+cos(y)*v*t,y]};
+ const F=r.feet||(r.feet=[0,1].map(i=>{const[x,z,y]=rest(i,0,0);return{x,z,y,on:1,pt:0,up:0}})),duty=.62,rate=max(v>.03?max(v/(H.step[0]+H.step[1]*v),.55):.7,min(1.1,abs(r.w)*.5)),off=(f,i)=>{const[x,z,y]=rest(i,0,0);return hypot(x-f.x,z-f.z)>.05||abs(y-f.y)>.22};
+ const busy=!F[0].on||!F[1].on;let go=busy||v>.03||off(F[0],0)||off(F[1],1);
+ if(go){if(!r.go){const e=[0,1].map(i=>{const[x,z,y]=rest(i,.1,0);return hypot(x-F[i].x,z-F[i].z)+abs(y-F[i].y)*.3});r.ph=duty+(e[0]>e[1]?0:.5)}r.ph=(r.ph+rate*dt)%1}r.go=go;
+ const a=v*duty/rate/2,amp=cl(v/.9);let py=-.008,sx=0;
+ for(const i of[0,1]){const f=F[i],u=go?((r.ph+i*.5)%1-duty)/(1-duty):-1;
+  if(u>0&&(v>.03||!f.on||off(f,i))){if(f.on){f.on=0;f.a=[f.x,f.z,f.y]}const[x,z,y]=rest(i,a,(1-u)*(1-duty)/rate),w=u*u*(3-2*u);f.x=lerp(f.a[0],x,w);f.z=lerp(f.a[1],z,w);f.y=lerp(f.a[2],y,w);f.up=sin(u*PI)**1.3*(.035+.035*amp);f.to=[x,z,y]}
+  else{if(!f.on){[f.x,f.z,f.y]=rest(i,a,0);f.on=1}f.up=0}
+  const dx=f.x-o.x,dz=f.z-o.z;f.lx=(c*dx-s*dz)/k;f.lz=(c*dz+s*dx)/k;
+  const back=B['F'+i][2]-f.lz,pt=f.on?sm(.1,.42,back)*.62:u<.45?.5*amp:-.2*amp;f.pt+=(pt-f.pt)*min(1,dt*13);
+  const fy=floorY(f.x,f.z),n=B['F'+i][1],pv0=f.pt>0?-.13:.05;f.sl=cl((floorY(f.x-s*.12,f.z-c*.12)-floorY(f.x+s*.12,f.z+c*.12))/.24,-.4,.4);
+  f.ly=(fy+f.up-o.y)/k+n*cos(f.pt)-pv0*sin(f.pt);f.lz+=n*sin(f.pt)+pv0*cos(f.pt)-pv0;
+  sx+=f.on?f.lx*(f.on&&!F[1-i].on?.5:.25):0;
+  const L=B['L'+i],K2=B['N'+i],F2=B['F'+i],m=.996*(hypot(K2[0]-L[0],K2[1]-L[1],K2[2]-L[2])+hypot(F2[0]-K2[0],F2[1]-K2[1],F2[2]-K2[2])),hh=m*m-(f.lx-L[0])**2-(f.lz-L[2])**2;py=min(py,f.ly+sqrt(max(.2,hh))-L[1])}
+ if((r.st=(r.st||0)-dt)<0){r.st=3+random()*7;r.sh=(random()-.5)*2}if(!go)sx+=r.sh*.032;
+ r.py+=(max(-.16,py)-r.py)*min(1,dt*14);r.sx+=(sx-r.sx)*min(1,dt*(go?7:1.6));p.b.position.set(r.sx,r.py,0);p.b.rotation.set(0,0,0);
+ for(const i of[0,1]){const f=F[i],L=p.L[i],N=p.N[i],T=p.F[i],n=N.position,m=T.position,e=ftD.set(f.lx,f.ly,f.lz).sub(p.b.position).sub(L.position),A=n.y*m.y+n.z*m.z,B2=n.z*m.y-n.y*m.z,C2=(e.lengthSq()-n.lengthSq()-m.lengthSq())/2-n.x*m.x,tw=atan2(sin(f.y-yw),cos(f.y-yw));
+  L.quaternion.identity();N.quaternion.setFromAxisAngle(axX,atan2(B2,A)+Math.acos(cl(C2/hypot(A,B2),-.75,.9995)));ftR.copy(m).applyQuaternion(N.quaternion).add(n).normalize();e.normalize();L.quaternion.setFromUnitVectors(ftR,e).premultiply(ftQ.setFromAxisAngle(e,-tw*.7));
+  T.quaternion.copy(L.quaternion).multiply(N.quaternion).conjugate().multiply(ftQ.setFromAxisAngle(V(0,1,0),tw)).multiply(ftQ.setFromAxisAngle(axX,f.pt+f.sl))}
+ // arms swing against the legs, the chest turns a little with them
+ const dl=(F[0].lz-F[1].lz)/2;r.arm[0]+=(dl-r.arm[0])*min(1,dt*9);const sw=r.arm[0],br=sin(time*1.6+p.id)*.012;p.torso.rotation.set(br+amp*.03,-sw*.22+r.w*.05,-r.sx*.5);for(const i of[0,1]){p.A[i].rotation.set(.03+(i?-1:1)*sw*.95,0,(i?1:-1)*(.03+br));p.E[i].rotation.set(-.2-amp*.1-max(0,(i?1:-1)*sw)*.7,0,0)}
+ // the head looks at the mage, or slowly here and there
+ if((r.lt-=dt)<0){r.lt=1.6+random()*4.5;r.lk=random()<.3?0:(random()-.5)*(r.act==='look'?1.7:1)}const ht=see!=null?see*.85:r.v>.1?r.lk*.35:r.act==='look'||r.act==='stand'?r.lk:0;r.look+=(ht-r.look)*min(1,dt*2.6);
+ // small jobs, blended in and out
+ const job=!heed&&!r.path.length&&!r.v&&abs(r.w)<.3&&roamJob[r.act]?r.act:'';if(job)r.job=job;r.gw=cl(r.gw+(job?dt:-dt)*1.1);const G=r.gw*r.gw*(3-2*r.gw),J=roamJob[r.job];let hx=0;if(J&&(G>0||p.chart?.visible)){hx=J(p,G,time+p.id,(o2,x,y,z)=>{const e=o2.rotation;e.set(lerp(e.x,x,G),lerp(e.y,y,G),lerp(e.z,z,G))})*G}
+ p.head.rotation.set(hx-br,r.look*(1-G*.8),0);
+ // the coat follows the legs: the only costly part, so only in view, and less often further away
+ p.sv=go?max(.07,v):0;if(far<26&&(!go||(r.n=(r.n||0)+1)%(far<8?2:4)===0)&&cam.getWorldDirection(ftD).dot(ftR.copy(o).sub(cam.position))>-2){p.dt*=far<8?2:4;drape(g,time)}}
+const roamJob={
+ // slow work with both hands on the straw
+ tend(p,G,t,to){const a=sin(t*.9),b=sin(t*.63+2);to(p.torso,.2+a*.02,b*.1,0);to(p.A[0],-.58+b*.1,.1,-.08);to(p.E[0],-.5-a*.13,.1,0);to(p.A[1],-.66+a*.13,-.1,.08);to(p.E[1],-.42-b*.15,-.1,0);return .3},
+ // the left hand holds a chart, the right one draws on it; now and then a look at the land
+ draw(p,G,t,to){let m=p.chart;if(!m){m=p.chart=new THREE.Group();const c=mesh(new THREE.CylinderGeometry(.4,.4,.3,14,1,true,-.4,.8),pbr('cloth','#e6d5a8',{side:2}),m,0,0,-.4);c.castShadow=true;p.torso.add(m);m.position.set(.015,.1,.37);m.rotation.set(-1.12,0,0)}m.visible=G>.03;m.scale.set(max(.05,G),1,1);
+  const up=sm(.55,.8,sin(t*.31)+sin(t*.83)*.4),w=1-up;to(p.torso,.06,0,0);to(p.A[1],-.3,-.42,.05);to(p.E[1],-1.3,0,0);to(p.A[0],-.3+w*sin(t*2.3)*.03,.62+w*sin(t*1.7)*.09,-.05);to(p.E[0],-1.48+w*sin(t*3.1)*.04,0,0);return .42*w-.05}};
+
 /* ---------- world step ---------- */
 function update(dt){time+=dt;day=(day+dt/600)%1;if(mode!=='play')return;heldStep(dt);if(hitstop>0){hitstop-=dt;return}slow-=dt;const fd=slow>0?dt*.25:dt;yaw+=((K.ArrowLeft?1:0)-(K.ArrowRight?1:0)+edge)*dt*2.2;pit=cl(pit+((K.ArrowDown?1:0)-(K.ArrowUp?1:0))*dt*1.2,-.45,1.15);
  const steps=Math.ceil(dt*120);for(let i=0;i<steps;i++)heroStep(dt/steps);for(const f of[...foes])foeStep(f,fd);foes=foes.filter(f=>!f.gone);pals.forEach((q,i)=>palStep(q,i,dt));if(lock&&(lock.dead||flat(lock)>42))lock=null;if(lock)yaw=turn(yaw,atan2(P.pos.x-lock.x,P.pos.z-lock.z),dt*5);
@@ -1833,7 +1927,7 @@ function look(dt){let i=0;while(DAY[i+1][0]<day)i++;const a=DAY[i],b=DAY[i+1],k=
  if(camF)camF(cam);if(S&&mode!=='title'){cam.updateMatrixWorld();seeU.value.set(P.pos.x,P.pos.y+1.1,P.pos.z).applyMatrix4(cam.matrixWorldInverse).multiplyScalar(-1)}dome.position.copy(cam.position);stars.position.copy(cam.position);U.t.value=time;waU.low.value.copy(lo);waU.sun.value.copy(sd);waU.lum.value=lum;
  clouds.forEach(g=>{g.a+=dt*.0022;g.position.x=cos(g.a)*g.r;g.position.z=sin(g.a)*g.r});puffM.forEach(m=>m.color.copy(lo).lerp(C('#fff'),.55*lum).multiplyScalar(.45+lum*.62));clouds.boats.forEach((b,i)=>{b.position.y=sin(time*1.2+i)*.18;b.rotation.z=sin(time+i)*.05});mow(c.x,c.z);
  for(const s of shards){s.m.visible=!S?.shards[s.i];s.m.rotation.y=time*2;s.m.position.y=s.y+sin(time*2+s.i)*.2}for(const h of chests)h.l.position.set(0,S?.chests[h.i]?.95:.72,S?.chests[h.i]?-.45:0);
- for(const q of people)if(!pals.includes(q)){q.g.visible=!S||flat(q)<110;if(S){const f=flat(q)<26;if(q.fn!==f){q.fn=f;for(const m of q.g.p.fine)m.visible=f;q.g.traverse(o=>{if(o.isMesh){o.userData.cs??=o.castShadow;o.castShadow=f&&o.userData.cs}})}}strut(q.g,time,0);if(S&&flat(q)<9)q.g.rotation.y=turn(q.g.rotation.y,atan2(P.pos.x-q.x,P.pos.z-q.z),dt*5)}
+ roamOff();for(const q of people)if(!pals.includes(q)){q.g.visible=!S||flat(q)<110;if(S){const f=flat(q)<26;if(q.fn!==f){q.fn=f;for(const m of q.g.p.fine)m.visible=f;q.g.traverse(o=>{if(o.isMesh){o.userData.cs??=o.castShadow;o.castShadow=f&&o.userData.cs}})}}if(HOME[q.id]){roam(q,dt);continue}strut(q.g,time,0);if(S&&flat(q)<9)q.g.rotation.y=turn(q.g.rotation.y,atan2(P.pos.x-q.x,P.pos.z-q.z),dt*5)}
  for(let i=0;i<PN;i++){const q=pa[i];if(q.l<=0)continue;q.l-=dt;q.vy-=dt*7;const j=i*3;pp[j]+=q.vx*dt;pp[j+1]+=q.vy*dt;pp[j+2]+=q.vz*dt;const f=max(0,q.l/q.L),w=f*f*f*.55;pc[j]=(q.c.r+w)*f;pc[j+1]=(q.c.g+w)*f*(.45+f*.55);pc[j+2]=(q.c.b+w)*f;if(q.l<=0)pp[j+1]=-999}pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
  for(const q of slashes){q.l-=dt;q.m.material.opacity=max(0,q.l/.24);if(q.l<=0){scene.remove(q.m);if(!q.own)q.m.geometry.dispose()}}for(const q of bolts){q.l-=dt;if(q.l<=0)scene.remove(q.m)}for(let i=bolts.length;i--;)if(bolts[i].l<=0)bolts.splice(i,1);for(const q of sigs){q.l-=dt;const u=q.m.material.uniforms;u.a.value+=dt*(q.hold?.5:1.1);u.o.value=min(1,(q.L-q.l)*6,q.l*3)*.9;if(q.l<=0){scene.remove(q.m);q.m.geometry.dispose();q.m.material.dispose()}}for(let i=sigs.length;i--;)if(sigs[i].l<=0)sigs.splice(i,1);for(let i=slashes.length;i--;)if(slashes[i].l<=0)slashes.splice(i,1);
  for(const q of bits){q.l-=dt;q.vy-=dt*22;const o=q.m.position;o.x+=q.vx*dt;o.y+=q.vy*dt;o.z+=q.vz*dt;if(!q.on){q.m.rotation.x+=dt*6;q.m.rotation.z+=dt*4}const y=ground(o.x,o.z)+(q.B?.07:.2);if(o.y<y&&q.vy<0){if(q.fall&&!q.hit){q.hit=1;spark(o,'#d8b98a',6,4,3,.5)}o.y=y;q.vy=0;q.vx=q.vz=0;q.on=1}if(q.k)q.m.scale.copy(q.k).multiplyScalar(cl(q.l*3,.01,1));else q.m.scale.setScalar(cl(q.l*3,.01,1));if(q.l<=0)scene.remove(q.m)}for(let i=bits.length;i--;)if(bits[i].l<=0)bits.splice(i,1);
@@ -1859,6 +1953,7 @@ function begin(s,intro){try{audio()}catch{}const b=mkM();S={...b,...s,flags:s.fl
 $('new').onclick=$('start').onsubmit=e=>{e.preventDefault();begin({name:$('hero').value.trim()||'Sorrel'},1)};   // the click itself starts the game, because some previews block forms
 $('cont').onclick=()=>begin(load());$('qa').onclick=()=>begin({...(load('-test')||{name:$('hero').value.trim()||'Sorrel'}),qa:1});$('cont').hidden=!load();
 window.lowWater={GRIPS,THUMB,burns,burnt,scorch,mark,get ch(){return ch},grassy,WILD,bare,sigsR,stores,rwards,forts,RU,rewindRuin,get aeg(){return aeg},get stas(){return stas},get hour(){return hour},force,learn,knows,isBarred,locksOf,lockedBy,fixBar,parts,ePow,eLv,eNeed,gain,tally,assist,get supp(){return supp},windGo,windKeys,hurtFoe,hurtMe,kill,heal,LOCKS,LIMB,gaitMix,strideAt,REACH,castClip,mixClip,ultMusic,get um(){return UM?.n},HANDY,tip,bodyOf,mark:()=>({on:markM.visible,p:markP,col:'#'+markM.material.color.getHexString(),fix:false}),markOf,ultMark,chests,WILD,BL,RU,HG,HG0,wreck,dent,regrow,fxs,scars,live,get falls(){return falls},get shots(){return shots},castMove,frameAt(d,v,q){time+=d;if(q){P.v.set(sin(P.face)*(v||0),0,cos(P.face)*(v||0));return pose(d)}P.v.set(sin(P.face)*(v||0),0,cos(P.face)*(v||0));look(.016);pose(d);post.draw()},R,beast,people,R,scene,pathCast,PATHS,setPath,opt,zones,get look2(){return camPos},get pit(){return pit},set pit(v){pit=v},AIM,FIGHT,MV,swing,move,CROSS,BLENDS,PAIRS,EL,SHAPE,FX,mixOf,pick,cast,clearQ,rank,laters,wards,bombs,get Q(){return Q},set Q(v){Q=v},get ch(){return ch},get orbs(){return orbs},get bub(){return bub},CLIP,LOOPS,rclip,recorded,play,get track(){return TR?.n},set heat(v){heat=v},withCtx(c,f){const o=[ac,sfxB,rev,nz];ac=c;nz=c.createBuffer(1,c.sampleRate*2,c.sampleRate);{const q=nz.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=random()*2-1}sfxB=c.createGain();sfxB.gain.value=.8;const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=5;sfxB.connect(k).connect(c.destination);rev=c.createGain();try{f()}finally{[ac,sfxB,rev,nz]=o}},get hero(){return hero},pose,FX,play,get ac(){return ac},get buses(){return{sfxB,musB}},get mk(){return mk},V,THREE,cam,hotCam(f){camF=f},get S(){return S},get mode(){return mode},get foes(){return foes},get boss(){return boss},get yaw(){return yaw},set yaw(v){yaw=v},set pit(v){pit=v},set day(v){day=v},get stam(){return S0},P,K,LAMPS,ground,slope,biome,update,look,travel,swing,cast,dodge,jump,light,target,aim,flat,menu,shut,item,shards,chests,begin,next:()=>talkNext?.()};
+Object.assign(lowWater,{HOME,roamBad,roamLine,roamPut,roamPals:()=>pals});
 addEventListener('resize',size);size();requestAnimationFrame(frame);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{if(S)save();return{s:S}});const boot=d=>{if(d?.s&&!S)begin(d.s)};hot?.ready?hot.ready(boot):boot(hot?.data);
 }

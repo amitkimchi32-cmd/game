@@ -191,3 +191,8 @@ STARTER STAFF UPDATE
 DORN THE DWARF (NOT IN THE STORY YET)
 - people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. Both are in the page, but nobody meets him yet: his own moves, the fighting and the orders come in the next updates.
 - He is made from MakeHuman's CC0 body with tools/blender/dorn1.py to dorn4.py, run in that order in one work folder. tools/build.py puts him and the axe into the page.
+
+LIVING WORLD UPDATE
+- Bramwen and Isk no longer stand still while they wait for you. Bramwen stays near her new straw hives and tends them. Isk walks widely along the cliff, looks out and draws maps. They turn to you when you come near and stop to talk.
+- The map shows both with a green dot, where they are now.
+- Where each lives, how far and how fast they walk and what they do there is HOME in src.html. The movement is roam() and roamPose().
