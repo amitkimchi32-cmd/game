@@ -15,9 +15,17 @@ WHO=dict(human_f=None,human_m=dict(sex='male',muscle=.6,weight=.05,feat=MAN),
  half_elf_f=dict(sex='female',muscle=.12,weight=-.2,feat={**HF,**half(ELF)}),half_elf_m=dict(sex='male',muscle=.35,weight=-.1,feat={**half(MAN,.8),**half(ELF),'chin/chin-width-decr':0}),
  dwarf_f=dict(sex='female',muscle=.45,weight=.65,feat={**HF,**half(STOUT,.7)}),dwarf_m=dict(sex='male',muscle=.8,weight=.6,feat={**MAN,**STOUT,'neck/neck-scale-horiz-incr':1.}),
  gnome_f=dict(sex='female',muscle=.0,weight=.15,feat={**HF,**SMALL}),gnome_m=dict(sex='male',muscle=.15,weight=.2,feat={**half(MAN,.6),**SMALL,'eyes/*-eye-scale-decr':0,'chin/chin-width-decr':0}))
-def make(sex,muscle,weight,feat):
+# the men's heads are their own: another mix of people, older, a heavy brow, a strong nose and jaw. Only the head, so every move still fits
+HEAD={'chin/chin-width-incr':.55,'chin/chin-bones-incr':.7,'chin/chin-prominent-incr':.6,'chin/chin-height-incr':.35,'eyebrows/eyebrows-trans-down':.6,'eyebrows/eyebrows-trans-forward':.6,'eyebrows/eyebrows-angle-down':.3,'eyes/*-eye-scale-decr':.05,'eyes/*-eye-height2-decr':.12,'eyes/*-eye-push1-in':.3,'nose/nose-scale-vert-incr':.35,'nose/nose-volume-incr':.4,'nose/nose-hump-incr':.35,'nose/nose-scale-depth-incr':.3,'nose/nose-width1-incr':.3,
+ 'mouth/mouth-lowerlip-volume-decr':.5,'mouth/mouth-upperlip-volume-decr':.7,'mouth/mouth-upperlip-height-decr':.4,'mouth/mouth-scale-horiz-incr':.4,'cheek/*-cheek-volume-decr':.55,'cheek/*-cheek-bones-incr':.35,'head/head-rectangular':.35,'head/head-fat-decr':.25,'forehead/forehead-temple-decr':.3}
+OWN=dict(human_m=(dict(caucasian=.8,african=.2),.28,HEAD),
+ elf_m=(dict(caucasian=.75,asian=.25),.10,{**half(HEAD,.65),**ELF,'chin/chin-width-decr':0,'cheek/*-cheek-bones-incr':1.,'head/head-rectangular':.6,'nose/nose-scale-vert-incr':.5}),
+ half_elf_m=(dict(caucasian=.7,african=.3),.18,{**half(HEAD,.85),**half(ELF),'chin/chin-width-decr':0}),
+ dwarf_m=(dict(caucasian=1.),.45,{**HEAD,**STOUT,'cheek/*-cheek-volume-decr':0,'head/head-rectangular':0,'head/head-square':.7,'nose/nose-volume-incr':.9,'nose/nose-scale-horiz-incr':.8,'eyebrows/eyebrows-trans-forward':.9}),
+ gnome_m=(dict(caucasian=.8,asian=.2),.40,{**half(HEAD,.6),**SMALL,'eyes/*-eye-scale-decr':0,'eyes/*-eye-scale-incr':.35,'chin/chin-width-decr':0,'nose/nose-volume-incr':.9,'nose/nose-scale-vert-incr':.5,'nose/nose-hump-incr':.5}))
+def make(sex,muscle,weight,feat,eth=ETH,old=0):
     V=V0.copy();g=abs(weight);G='max' if weight>0 else 'min'
-    for e,k in ETH.items():V+=k*target(f'macrodetails/{e}-{sex}-young')
+    for e,k in eth.items():V+=k*((1-old)*target(f'macrodetails/{e}-{sex}-young')+(old*target(f'macrodetails/{e}-{sex}-old') if old else 0))
     for M,x in(('average',1-muscle),('max',muscle)):
         for W_,y in(('average',1-g),(G,g)):
             if x*y:V+=x*y*target(f'macrodetails/universal-{sex}-young-{M}muscle-{W_}weight')
@@ -76,7 +84,10 @@ def roomy(e,p,key,A_,arm,reg):
 names=_a[2:] or [n for n in WHO if WHO[n]];f=PPL+'bodies.json';OUTJ=json.load(open(f)) if os.path.exists(f) and _a[2:] else {}
 eyes=(np.arange(14598,14670),np.arange(14670,14742))
 for n in names:
-    P,J=placed(make(**WHO[n]));P=P*1.;X=fitted(P,J);dl=X-Ph;dl[BD]*=(1-np.clip(hand*1.6,0,1))[:,None];o={}
+    P,J=placed(make(**WHO[n]));P=P*1.;X=fitted(P,J)
+    if n in OWN:
+        e_,o_,f_=OWN[n];P2,J2=placed(make(WHO[n]['sex'],WHO[n]['muscle'],WHO[n]['weight'],{**f_,**{k:v for k,v in WHO[n]['feat'].items() if k[:5]in('neck/','torso')}},e_,o_));X2=fitted(P2*1.,J2);h=sm_(.35,.95,WG[:,2])[:,None];h[14598:14742]=1;X=X*(1-h)+X2*h
+    dl=X-Ph;dl[BD]*=(1-np.clip(hand*1.6,0,1))[:,None];o={}
     for q,(p,j,w) in Q.items():
         ix,ww,hd=NEAR[q]
         if q=='eye':

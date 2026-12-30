@@ -43,6 +43,10 @@ stride('jog',trail(.93,.75,.16,.33,.1))
 stride('run',trail(.96,.62,.1,.34,.08))
 low_carry=lambda p,d,mid,c:(mid+d,V((.06,.1,1)).normalized())          # the staff hangs level in the left hand, like a suitcase
 stride('sneak',low_carry)
+stride('walk_m',with_stick)
+stride('jog_m',trail(.93,.75,.16,.36,.1))
+stride('run_m',trail(.96,.62,.1,.37,.08))
+stride('sneak_m',low_carry)
 # where the staff is held at rest: high enough that the forearm is nearly level, so the elbow bends and not the wrist. The hand holds 6 cm above
 # the usual place for this; the game slides the staff down through the hand by as much (SLIDE in src.html), so its foot stands on the ground
 REST=(.30,1.15,.24)
@@ -51,6 +55,12 @@ a=begin('idle',dict(loop=0,end=96));grip_with(False,0)
 for f in range(0,97,16):
     p=f/96*math.tau;q=Sn(p);staff(f,(REST[0],REST[1]+.004*q,REST[2]),(.02,1,.08));free(f,(-.345,.985+.008*q,.14));setloc('b',(-.02+.006*Sn(p+1),-.022+.004*q,0),f);setrot('b',eu((.0,.1,-.02)),f);setrot('torso',eu((.025*q+.01,-.02,.03)),f);setrot('head',eu((-.02*q,-.06+.05*Sn(p+2),.0)),f)
     for i,(x,z,t) in enumerate(((-.03,.07,-.12),(.03,-.07,.3))):setloc('FOOT%d'%i,(x,0,z),f);setrot('FOOT%d'%i,eu((0,t,0)),f)
+loop(a)
+# a man standing: from the same man's recording. Weight on both legs, feet a good hip apart and side by side, toes a little out, hips square, chest up, arms hanging a little away from the body
+a=begin('idle_m',dict(loop=0,end=96));grip_with(False,0)
+for f in range(0,97,16):
+    p=f/96*math.tau;q=Sn(p);staff(f,(REST[0]+.035,REST[1]+.003*q,REST[2]-.02),(.02,1,.08));free(f,(-.385,.955+.006*q,.075));setloc('b',(.008*Sn(p+1),-.024+.003*q,.008),f);setrot('b',eu((-.02,.02,.0)),f);setrot('torso',eu((.022*q-.035,.0,.0)),f);setrot('head',eu((-.015*q+.045,.05*Sn(p+2),.0)),f)
+    for i,(x,z,t) in enumerate(((-.035,.015,-.17),(.035,-.025,.2))):setloc('FOOT%d'%i,(x,0,z),f);setrot('FOOT%d'%i,eu((0,t,0)),f)
 loop(a)
 # ---- casts: casts.py holds them. make_file.py and this file share their helpers
 I=dict(s=(REST,(.02,1,.08)),l=(-.25,.985,.1),hips=(-.02,-.022,0),b=(0,.1,-.02),t=(.01,-.02,.03),h=(0,-.06,0),F0=(-.03,0,.07),F1=(.03,0,-.07),yaw=0,p0=0,p1=0)
@@ -99,7 +109,7 @@ def balance(p,d,mid,c):
 def low(p,d,mid,c):
     # landing: the staff props the crouch, then comes back upright
     t=min(1,p/math.tau);k=(1-t)**1.5;return V((.35+.06*k,1.07+.08*k,.2+.1*k)),V((.02+.2*k,1,.02+.18*k)).normalized()
-for n in('leap','leap_b'):stride(n,spear,LP)
+for n in('leap','leap_b','leap_m','leap_b_m'):stride(n,spear,LP)
 stride('hop',upright(1),LP);stride('fall',balance,LP);stride('hop_land',upright(.3),LP,dict(hit0=0));stride('land',low,LP,dict(hit0=0));stride('land_hard',low,LP,dict(hit0=0))
 stride('crouch',low_carry,LP)
 # the roll: the staff turns crossways in front of the body, goes over with it, and comes back to the side

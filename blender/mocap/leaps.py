@@ -74,6 +74,8 @@ def air(name,f,a,b,N):
     return v,hip
 v,hip=air('leap','49_04',160,214,20);m=mirror(v);save('leap_b',m,hip,legs(m,hip))
 air('hop','13_41',179,250,20)
+# the men's running jump: a man of the action recordings runs and leaps (Run Jump Stop Run)
+v,hip=air('leap_m','127_21',77,128,20);m=mirror(v);save('leap_b_m',m,hip,legs(m,hip))
 # --- the long fall: the spread arms and treading legs of a jump from a ledge, then the same mirrored, round and round
 v=yaw_off(take('82_03',1406,1466));N=36;u=np.arange(N+1)/N;S=60;half=lambda q:pick(v,np.clip(q,0,1)*S)
 A_,B_=half(((u+.1)%1)/.6),mirror(half(((u-.4)%1)/.6));k=lambda q:np.clip(q,0,1)
