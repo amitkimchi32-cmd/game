@@ -188,8 +188,8 @@ STARTER STAFF UPDATE
 - STAFF SIZES. A staff for the mage must have: its foot 1.02 m below the grip and its top 1.15 to 1.32 m above it; a straight shaft no more than 2.7 cm from the middle line between 66 cm below and 6 cm above the grip, where the hands hold it; no more than 4.1 cm between 38 and 96 cm above the grip, where the bands of the elements sit; nothing more than 13 cm to the side; and one glowing part, where the spells leave. build.py measures this and stops with the reason if a staff does not fit. mage_staff fits too.
 - Standing and walking, the hand holds the staff 6 cm higher (SLIDE in src.html, REST in blender/moves_more.py). The elbow bends now, and the wrist hardly does: 15 degrees or less instead of 51. In every other one-handed hold the staff may lie a little aslant in the palm.
 
-DORN THE DWARF (NOT IN THE STORY YET)
-- people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. Both are in the page, but nobody meets him yet.
+DORN THE DWARF
+- people/dorn.json is a dwarf warrior with a red braided beard, and weapons/axe.glb is his axe. He lives on a level shelf beside the way north from the quay, with a chopping block, a log stack and a straw post.
 - His own moves are people/dorn_moves.json, made by tools/dorn_moves.py from the key poses in tools/dorn_keys.py. dornMove() in src.html plays them.
 - He is made from MakeHuman's CC0 body with tools/blender/dorn1.py to dorn4.py, run in that order in one work folder. tools/build.py puts him and the axe into the page.
 
@@ -226,3 +226,12 @@ ORDERS UPDATE
 - The mage calls every order. There are no sounds yet: put decoded sounds into VOICE as name_dorn, name_bram, name_isk and order_charge, order_taunt, order_hold, order_guard, order_back, a list of two or three each. A missing sound changes nothing.
 - The frame above your own bars shows the warrior's name, level, health and order.
 - Orders change where a warrior stands and whom they attack, never how hard they hit. Their numbers are in WAR (hold, guard, retreat); the behaviour is warWill() in src.html, the keys, the wheel and the frame are the block "orders: keys, wheel, calls and the party frame".
+
+MEETING THE WARRIORS
+- Every warrior follows the same rules, in this order (warRule in src.html). Their quest is done: they join, whatever your level. You are more than 2 levels below them: they refuse for now and say which level they want. They have a quest: finish it. You are 5 or more levels above them: they join at once. Otherwise: a friendly duel.
+- Dorn is level 4 and has no quest. Bramwen and Isk have their quests, as before.
+- The duel starts only when you agree: R or Enter says yes, N or Escape says no, and there are buttons. Space never says yes. It ends when one of you is down to 15% health. Nobody can die, no potions are used, other foes keep away, and both are healed afterwards. Win and he joins; lose and rest at a lamp before the next try. Walk out of the ring and it ends as a draw.
+- All spells work on him in the duel, and only there. If you close the page in a duel, the save has your health from before it.
+- There are no orders and no warrior's frame during the duel. The one who follows you watches from the edge of the ring.
+- To swap, talk to the one who waits. The other one goes home. This does not work while foes are after you or while the other one is down.
+- Warriors say short lines after fights, in a bubble above them. Never two within 20 seconds, and no line again within 10 minutes. Lines are in TALK, next to the ones for falling in WARSAY; homes in HOME, numbers in WAR (WAR.duel for the duel, WAR.rules for the levels).
